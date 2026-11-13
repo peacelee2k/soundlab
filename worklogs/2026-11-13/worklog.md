@@ -73,13 +73,33 @@
 
 ---
 
-## 6. 다음 단계 계획 (2단계: 사운드 구현 도우미 실험)
-- **대상 사운드**: **퍼즈 기타 (Fuzz Guitar)**
-- **보유 장비 매핑**: Ableton Live 12 Lite, Kurzweil PC3, Guitar Rig 7 Player(무료 버전)
-- **핵심 작업**:
-  - `docs/GEAR_SPECS.md` 장비별 허용 이펙트 화이트리스트 작성
-  - `app/core/gear_mapper.py` 구현
-  - 이펙트 체인 순서, 구체적 노브 수치, 파라미터별 설정 이유 및 조절 팁 생성
-  - 사용자 피드백(사운드 불만족 요소) 기반 파라미터 보정 알고리즘 구현
-- **사용자 승인 후 2단계 착수 예정**
+## 6. 2단계 작업 진행 내역 (사운드 구현 도우미 실험 - 퍼즈 기타)
+
+### 6.1 2단계 구현 내용
+1. **장비별 허용 기능 화이트리스트 작성 ([docs/GEAR_SPECS.md](file:///C:/Antigravity/261113/docs/GEAR_SPECS.md))**:
+   - Guitar Rig 7 Player(무료 버전): Jump 앰프, Matched Cab, Skreamer 오버드라이브, Studio Reverb, Solid EQ 등 무료 컴포넌트 한정
+   - Ableton Live 12 Lite: Saturator(Sinoid Fold/Analog Clip), Auto Filter(MS2), EQ Eight, Compressor 등 Lite 내장 장치 한정
+   - Kurzweil PC3: Program #169, KDFX Parametric Overdrive, 물리 슬라이더 1~9 매핑 규격
+2. **사운드 구현 매핑 엔진 개발 ([app/core/gear_mapper.py](file:///C:/Antigravity/261113/app/core/gear_mapper.py))**:
+   - 원곡 제작 장비와 사용자 장비의 대체 구현 전략 제시
+   - 신호 흐름(체인 순서), 구체적 파라미터 수치(노브 값, dB, Hz), 설정 목적 및 조절 팁 산출
+   - 사용자 피드백(too_harsh, too_muddy, lacks_sustain, too_dry)에 따른 파라미터 지능형 오버라이드 로직 구현
+3. **CLI 통합 ([main_cli.py](file:///C:/Antigravity/261113/main_cli.py))**:
+   - `--recipe fuzz --gear <장비명> [--feedback <피드백>]` 플래그 및 대화형 UI 연동
+4. **자동화 테스트 ([tests/test_gear_mapper.py](file:///C:/Antigravity/261113/tests/test_gear_mapper.py))**:
+   - 3대 장비 레시피 생성 및 피드백 보정 테스트 5종 100% 통과
+5. **테스트 결과 보고서 작성**:
+   - 1단계 전체 테스트 결과: [worklogs/2026-11-13/test_results_phase1.md](file:///C:/Antigravity/261113/worklogs/2026-11-13/test_results_phase1.md)
+   - 2단계 전체 테스트 결과: [worklogs/2026-11-13/test_results_phase2.md](file:///C:/Antigravity/261113/worklogs/2026-11-13/test_results_phase2.md)
+
+---
+
+## 7. 다음 단계 계획 (3단계: 시각적인 따라 만들기 UI)
+- **3단계: 시각적인 따라 만들기 UI 개발**
+  - 가볍고 직관적인 웹 UI 컴포넌트(이펙트 체인 플로우 블록, 실시간 노브·슬라이더 컴포넌트) 개발
+  - 각 파라미터를 클릭하면 기능, 목적, 소리의 변화, 조절 팁이 나타나는 인터랙티브 패널
+  - "소리가 너무 날카로워요" 등 원클릭 피드백 버튼 및 파라미터 실시간 애니메이션 보정
+  - `app/static/index.html` 및 관련 JS/CSS 파일 개발
+- **사용자 승인 후 3단계 착수 예정**
+
 

@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from app.core.collector import MusicDataCollector
 from app.core.analyzer import MusicAnalyzer
 from app.core.models import MusicAnalysisResult
+from app.core.gear_mapper import GearMapper, GearRecipe
 
 def format_terminal_report(result: MusicAnalysisResult) -> str:
     """분석 결과를 가독성 높은 터미널 리포트 형식으로 출력"""
@@ -82,6 +83,37 @@ def format_terminal_report(result: MusicAnalysisResult) -> str:
     lines.append("\n" + "=" * 80)
     return "\n".join(lines)
 
+def format_gear_recipe_report(recipe: GearRecipe) -> str:
+    """장비별 사운드 구현 레시피를 터미널 리포트 형식으로 출력"""
+    lines = []
+    lines.append("=" * 80)
+    lines.append(f"🎛️ [SoundCraft 2단계: 사운드 구현 가이드] {recipe.sound_name}")
+    lines.append(f"   타겟 장비: {recipe.target_gear}")
+    lines.append("=" * 80)
+
+    lines.append(f"\n📜 [원곡 실제 장비 레퍼런스]\n   • {recipe.original_gear_reference}")
+    lines.append(f"\n💡 [대체 구현 전략 (Alternative Strategy)]\n   • {recipe.alternative_strategy}")
+
+    if recipe.adjustment_notes:
+        lines.append("\n⚙️ [피드백 적용 내역]")
+        for note in recipe.adjustment_notes:
+            lines.append(f"   {note}")
+
+    lines.append("\n🔌 [신호 흐름 및 이펙트 체인 (Signal Chain)]")
+    for block in recipe.signal_chain:
+        lines.append(f"\n   [Step {block.order}] {block.module_name} ({block.module_type})")
+        for p in block.parameters:
+            lines.append(f"      • {p.name}: [ {p.value} {p.unit} ]")
+            lines.append(f"        - 목적: {p.purpose}")
+            lines.append(f"        - 조절팁: {p.tuning_tip}")
+
+    lines.append("\n🎯 [권장 조절 순서 (Step-by-Step Tuning Order)]")
+    for step in recipe.tuning_order:
+        lines.append(f"   {step}")
+
+    lines.append("\n" + "=" * 80)
+    return "\n".join(lines)
+
 def run_analysis(title: str, artist: str, api_key: str = None, provider: str = None) -> MusicAnalysisResult:
     collector = MusicDataCollector()
     print(f"\n🔍 '{title}' - '{artist}' 데이터 수집 중 (MusicBrainz & Wikipedia)...")
@@ -95,22 +127,67 @@ def run_analysis(title: str, artist: str, api_key: str = None, provider: str = N
     return result
 
 def main():
-    parser = argparse.ArgumentParser(description="SoundCraft 음악 분석 CLI")
+    parser = argparse.ArgumentParser(description="SoundCraft CLI (음악 분석 및 사운드 구현)")
     parser.add_argument("--title", type=str, help="곡명")
     parser.add_argument("--artist", type=str, help="아티스트명")
     parser.add_argument("--provider", type=str, default="gemini", help="AI 제공자 (gemini, openai, anthropic)")
     parser.add_argument("--api-key", type=str, default=None, help="AI API 키")
+    parser.add_argument("--recipe", type=str, choices=["fuzz"], help="사운드 구현 레시피 직접 조회 (예: fuzz)")
+    parser.add_argument("--gear", type=str, default="guitar_rig", choices=["guitar_rig", "ableton", "kurzweil"], help="대상 장비 선택")
+    parser.add_argument("--feedback", type=str, default=None, choices=["too_harsh", "too_muddy", "lacks_sustain", "too_dry"], help="사운드 수정 피드백 프리셋")
     parser.add_argument("--json", action="store_true", help="JSON 포맷으로 출력")
 
     args = parser.parse_args()
 
+    # 사운드 구현 레시피 모드
+    if args.recipe:
+        mapper = GearMapper()
+        recipe = mapper.generate_fuzz_recipe(args.gear)
+        if args.feedback:
+            recipe = mapper.apply_feedback_tuning(recipe, args.feedback)
+        print(format_gear_recipe_report(recipe))
+        return
+
+    # 곡 분석 모드
     title = args.title
     artist = args.artist
 
     if not title or not artist:
-        print("=== SoundCraft 1단계: AI 음악 분석 엔진 CLI ===")
-        title = input("곡명을 입력하세요: ").strip()
-        artist = input("아티스트명을 입력하세요: ").strip()
+        print("=== SoundCraft: AI 음악 분석 및 장비별 사운드 구현 CLI ===")
+        print("1. 음악 검색 및 5대 분석")
+        print("2. 퍼즈 기타 사운드 구현 레시피 확인")
+        choice = input("원하는 모드를 선택하세요 (1 또는 2): ").strip()
+        
+        if choice == "2":
+            print("\n장비를 선택하세요:")
+            print("1. Guitar Rig 7 Player (무료 버전)")
+            print("2. Ableton Live 12 Lite")
+            print("3. Kurzweil PC3")
+            g_choice = input("선택 (1~3, 기본값 1): ").strip()
+            gear_map = {"1": "guitar_rig", "2": "ableton", "3": "kurzweil"}
+            gear = gear_map.get(g_choice, "guitar_rig")
+            
+            mapper = GearMapper()
+            recipe = mapper.generate_fuzz_recipe(gear)
+            print(format_gear_recipe_report(recipe))
+            
+            # 피드백 테스트
+            print("\n사운드 수정 피드백을 적용해보시겠습니까?")
+            print("1. 소리가 너무 날카로워요 (too_harsh)")
+            print("2. 저음이 뭉개져요 (too_muddy)")
+            print("3. 서스테인/배음이 부족해요 (lacks_sustain)")
+            print("4. 공간감이 부족해요 (too_dry)")
+            print("5. 종료")
+            fb_choice = input("선택 (1~5): ").strip()
+            fb_map = {"1": "too_harsh", "2": "too_muddy", "3": "lacks_sustain", "4": "too_dry"}
+            if fb_choice in fb_map:
+                tuned_recipe = mapper.apply_feedback_tuning(recipe, fb_map[fb_choice])
+                print("\n[수정된 레시피]")
+                print(format_gear_recipe_report(tuned_recipe))
+            return
+        else:
+            title = input("곡명을 입력하세요: ").strip()
+            artist = input("아티스트명을 입력하세요: ").strip()
 
     if not title or not artist:
         print("오류: 곡명과 아티스트명을 모두 입력해야 합니다.")
