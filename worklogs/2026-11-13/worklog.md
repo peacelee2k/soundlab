@@ -45,9 +45,41 @@
 
 ---
 
-## 5. 다음 단계 계획 (1단계 착수 대기)
-- **1단계: AI 음악 분석 엔진 실험**
-  - 곡명과 아티스트를 입력받아 팩트 소스(MusicBrainz/Wikipedia)에서 실제 데이터 직수집
-  - LLM API를 통해 화성, 리듬, 악기, 사운드, 프로덕션의 5대 분석 수행
-  - 사실(FACT)과 AI 추정(INFERRED)을 엄격히 구분하여 출력하는 최소 엔진 구현 및 검증
-- **사용자 승인 후 1단계 착수 예정**
+## 5. 1단계 작업 진행 내역 (AI 음악 분석 엔진 실험)
+
+### 5.1 1단계 구현 내용
+1. **의존성 설치**: `fastapi`, `uvicorn`, `requests`, `pydantic` 패키지 설치 완료.
+2. **설정 모듈 (`app/config.py`, `.env.example`)**: 사용자별 AI API 키(Gemini, OpenAI, Anthropic) 설정 체계 구축.
+3. **Pydantic 데이터 모델 (`app/core/models.py`)**: 5대 음악 분석 차원(화성, 리듬, 악기, 사운드 질감, 프로덕션) 및 상태 태그(`FACT`, `INFERRED`, `UNVERIFIED`) 엄격 구조화.
+4. **팩트 수집기 (`app/core/collector.py`)**:
+   - MusicBrainz REST API: 공식 제목, 아티스트, 발매일, 장르/태그 직수집
+   - Wikipedia API & wikitext 파서: 스튜디오, 프로듀서, 발매일, 작곡자, 레코딩 발췌문 정제 수집
+5. **AI 분석 엔진 (`app/core/analyzer.py`)**:
+   - Gemini / OpenAI / Anthropic 멀티 LLM 호출 브리지 구현
+   - API 키 미입력 상태에서도 팩트 기반으로 동작하는 오프라인 휴리스틱 분석 엔진 내장
+6. **CLI 실행기 (`main_cli.py`)**: 대화형 및 인자 기반 실행, 터미널 리포트 출력 지원.
+7. **자동화 테스트 (`tests/test_analyzer.py`)**: 3개 테스트 케이스 작성 및 100% 통과 검증.
+
+### 5.2 장르별 샘플 곡 테스트 결과
+- **Rock/Grunge**: Nirvana - *Smells Like Teen Spirit*
+  - 공식 팩트: 프로듀서 Butch Vig, 스튜디오 Sound City(Van Nuys), 발매 1991-09-10
+  - 분석 결과: F Minor 조성, 116 BPM, 대표 사운드로 **퍼즈 코러스 기타(Fuzz Guitar)** 및 **클린 코러스 기타** 자동 추출
+- **Synthpop**: A-ha - *Take On Me*
+  - 공식 팩트: 프로듀서 Tony Mansfield, 스튜디오 RG Jones, 발매 1984-10-19
+  - 분석 결과: A Major / F# Minor, 168 BPM, 대표 사운드로 **신스 브라스 리프(Juno-60/Prophet-5)** 추출
+- **Funk/Post-Disco**: Michael Jackson - *Billie Jean*
+  - 공식 팩트: 프로듀서 Quincy Jones & Michael Jackson, 스튜디오 Westlake, 녹음 1982
+  - 분석 결과: F# Dorian 모드, 117 BPM, 대표 사운드로 **시그니처 신스/일렉트릭 베이스라인** 및 **뮤트 펑크 기타** 추출
+
+---
+
+## 6. 다음 단계 계획 (2단계: 사운드 구현 도우미 실험)
+- **대상 사운드**: **퍼즈 기타 (Fuzz Guitar)**
+- **보유 장비 매핑**: Ableton Live 12 Lite, Kurzweil PC3, Guitar Rig 7 Player(무료 버전)
+- **핵심 작업**:
+  - `docs/GEAR_SPECS.md` 장비별 허용 이펙트 화이트리스트 작성
+  - `app/core/gear_mapper.py` 구현
+  - 이펙트 체인 순서, 구체적 노브 수치, 파라미터별 설정 이유 및 조절 팁 생성
+  - 사용자 피드백(사운드 불만족 요소) 기반 파라미터 보정 알고리즘 구현
+- **사용자 승인 후 2단계 착수 예정**
+
