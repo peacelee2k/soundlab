@@ -5,6 +5,7 @@
   --border-color: #243049;
   --accent-amber: #f59e0b;
   --accent-cyan: #06b6d4;
+  --accent-green: #22c55e;
   --accent-red: #ef4444;
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
@@ -21,7 +22,7 @@ body {
   background-color: var(--bg-main);
   color: var(--text-main);
   line-height: 1.5;
-  padding-bottom: 60px;
+  padding-bottom: 80px;
 }
 
 .container {
@@ -45,7 +46,7 @@ header {
 }
 
 .logo-bar h1 {
-  font-size: 1.6rem;
+  font-size: 1.7rem;
   font-weight: 800;
   background: linear-gradient(135deg, #f59e0b, #06b6d4);
   -webkit-background-clip: text;
@@ -65,6 +66,324 @@ header {
   background: rgba(6, 182, 212, 0.15);
   color: #38bdf8;
   border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.badge-fact {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.badge-inferred {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.badge-unverified {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+/* Search Bar Section */
+.search-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.search-form {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search-input-group {
+  flex: 1;
+  min-width: 220px;
+}
+
+.search-input-group label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.search-input {
+  width: 100%;
+  background: var(--bg-rack);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.search-input:focus {
+  border-color: var(--accent-cyan);
+}
+
+.search-btn {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0b0f19;
+  border: none;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 12px 24px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.sample-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.sample-chip {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #94a3b8;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.sample-chip:hover {
+  background: #334155;
+  color: #f8fafc;
+  border-color: var(--accent-cyan);
+}
+
+/* Track Overview & Facts */
+.overview-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  display: none;
+}
+
+.overview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 14px;
+}
+
+.overview-title h2 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.overview-title p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.facts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.fact-item {
+  background: var(--bg-rack);
+  border: 1px solid var(--border-color);
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+.fact-item-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+}
+
+.fact-item-val {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin-top: 2px;
+}
+
+.fact-item-src {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* 5 Dimensions Analysis Cards */
+.analysis-section {
+  display: none;
+  margin-bottom: 30px;
+}
+
+.dimensions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.dim-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 18px 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.dim-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #e2e8f0;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dim-item {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+}
+
+.dim-item:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.dim-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.dim-item-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dim-item-content {
+  font-size: 0.92rem;
+  color: #f1f5f9;
+  line-height: 1.4;
+}
+
+.dim-item-details {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+/* Key Sounds Section */
+.key-sounds-section {
+  display: none;
+  margin-bottom: 36px;
+}
+
+.key-sounds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.sound-card {
+  background: linear-gradient(145deg, #182234, #121927);
+  border: 1px solid #2e3e5b;
+  border-left: 4px solid var(--accent-cyan);
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.sound-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.sound-card-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.sound-card-inst {
+  font-size: 0.8rem;
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.sound-card-body p {
+  font-size: 0.85rem;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+
+.sound-card-btn {
+  margin-top: 14px;
+  background: var(--accent-amber);
+  color: #0b0f19;
+  border: none;
+  font-weight: 800;
+  font-size: 0.88rem;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.sound-card-btn:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+/* Recipe & Knob Rack Section */
+.recipe-section {
+  display: none;
 }
 
 .gear-tabs {
@@ -119,20 +438,6 @@ header {
   margin-bottom: 4px;
 }
 
-/* Signal Chain Flow */
-.chain-section {
-  margin-bottom: 30px;
-}
-
-.section-title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin-bottom: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .chain-flow {
   display: flex;
   align-items: center;
@@ -150,7 +455,6 @@ header {
   text-align: center;
   cursor: pointer;
   transition: all 0.2s ease;
-  position: relative;
 }
 
 .chain-node:hover, .chain-node.active {
@@ -183,7 +487,6 @@ header {
   flex-shrink: 0;
 }
 
-/* Modules & Knobs Rack */
 .rack-container {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -202,7 +505,6 @@ header {
   border-radius: 10px;
   padding: 20px;
   margin-bottom: 20px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .module-header {
@@ -224,7 +526,6 @@ header {
   display: flex;
   flex-wrap: wrap;
   gap: 24px;
-  justify-content: flex-start;
 }
 
 .knob-item {
@@ -268,7 +569,6 @@ header {
   margin-top: 2px;
 }
 
-/* Parameter Inspector Panel */
 .inspector-panel {
   background: var(--bg-rack);
   border: 1px solid var(--border-color);
@@ -276,7 +576,6 @@ header {
   padding: 20px;
   position: sticky;
   top: 20px;
-  height: fit-content;
 }
 
 .inspector-panel h4 {
@@ -314,7 +613,6 @@ header {
   color: #fde68a;
 }
 
-/* Feedback Tuning Bar */
 .feedback-bar {
   background: #182234;
   border: 1px solid #2e3e5b;
@@ -364,7 +662,6 @@ header {
   display: none;
 }
 
-/* Tuning Order Box */
 .tuning-order-box {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -391,4 +688,19 @@ header {
   margin-bottom: 8px;
   font-size: 0.88rem;
   color: #94a3b8;
+}
+
+/* Spinner */
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-top-color: #0b0f19;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: none;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }

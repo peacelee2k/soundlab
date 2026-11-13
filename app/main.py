@@ -4,13 +4,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 
 from app.api.recipe import router as recipe_router
+from app.api.search import router as search_router
 
 BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(
     title="SoundCraft MVP",
     description="음악 사운드 분석 및 개인 장비 사운드 구현 웹앱",
-    version="0.3.0"
+    version="0.4.0"
 )
 
 # CORS 설정
@@ -24,6 +25,7 @@ app.add_middleware(
 
 # API 라우터 등록
 app.include_router(recipe_router)
+app.include_router(search_router)
 
 # 정적 파일 서빙 (HTML, CSS, JS)
 static_dir = BASE_DIR / "static"
