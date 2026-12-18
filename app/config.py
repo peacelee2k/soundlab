@@ -49,6 +49,7 @@ settings = Settings()
 try:
     settings.DATA_DIR.mkdir(parents=True, exist_ok=True)
 except OSError:
-    # 읽기 전용 파일 시스템(예: Vercel)에서는 폴더를 만들 수 없다. 읽기 전용 모드에서는 DB를 쓰지 않으므로 무시.
-    if not settings.READONLY:
+    # 읽기 전용 파일 시스템(예: Vercel)에서는 만들 수 없다.
+    # 읽기 전용 모드이거나 Postgres(Neon) 백엔드이면 로컬 data/ 를 쓰지 않으므로 무시한다.
+    if not settings.READONLY and os.getenv("SOUNDCRAFT_DB_BACKEND", "").strip().lower() != "postgres":
         raise
