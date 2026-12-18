@@ -3,7 +3,7 @@
 > **최종 갱신일:** 2026-12-18
 > **프로젝트 루트:** `C:\Antigravity\261113`
 > **공개 저장소:** https://github.com/peacelee2k/soundcraft (main)
-> **현재 상태:** 0~7단계 구현 완료. 장비 등록 화면, 사용자 API 키 입력(검색·장비·스튜디오), 예시 결과 화면(`sample.html`) 추가. 이름을 SoundLab으로 변경. 자동 테스트 235개 통과.
+> **현재 상태:** 0~7단계 구현 완료. 장비 등록 화면, 사용자 API 키 입력(검색·장비·스튜디오), 예시 결과 화면(`sample.html`) 추가. 이름을 SoundLab으로 변경. 자동 테스트 236개 통과.
 > **최근 커밋:** `4091d22` (사용자 키 입력, 예시 화면, SoundLab 이름 변경). 이전 `0c0cebe`(장비 등록 화면, README).
 > **재작업 요청 프롬프트:** `"PROJECT_HANDOFF.md 읽고 이어서 진행해줘"`
 
@@ -17,7 +17,7 @@
   - `POST /api/v2/recipe/generate`: 사용자 키가 있으면 비로그인 허용. 키 없으면 로그인 필요, 서버 기본 제공자만 사용.
   - `POST /api/gears/research`: 사용자 키가 있으면 4개 제공자 모두 허용. 서버 키는 피클만 대상.
 - **예시 화면** `sample.html` + `assets/sample.js` + `assets/sample_analysis.json`: API 호출 없이 고정 예시만 표시. 직접 작성한 예시이며 실제 AI 응답이 아니라고 화면에 표시.
-- **테스트:** 전체 235개 통과. 신규 `tests/test_sample_and_keys.py`, `tests/test_recipe_api.py`의 사용자 키 테스트, `tests/test_gear_research.py`의 정책 변경 반영. 실제 AI 호출은 모두 모킹.
+- **테스트:** 전체 236개 통과. 신규 `tests/test_sample_and_keys.py`, `tests/test_recipe_api.py`의 사용자 키 테스트, `tests/test_gear_research.py`의 정책 변경 반영. 실제 AI 호출은 모두 모킹.
 - **브라우저 검증:** 키 페이로드 전달, 요청 후 입력칸 비움, 예시 화면의 AI 경로 미호출, 메뉴 링크를 Playwright로 12개 항목 확인.
 - **미결정·남은 일:** 6번 참고. 제출 README는 과제 양식(`C:\Users\82108\Downloads\README.md`) 순서로 작성됨. PMS 제출은 사용자가 직접 진행.
 
@@ -90,7 +90,7 @@
 
 ## 3. 검증 상태
 
-- **전체 테스트 (2026-12-18, 최신):** 235개 통과. 명령: `python -m unittest discover -s tests -p "test_*.py"`
+- **전체 테스트 (2026-12-18, 최신):** 236개 통과. 명령: `python -m unittest discover -s tests -p "test_*.py"`
 - **이전 기록 (2026-12-17):** 116개 통과 (워크로그 기록)
   `python -m unittest tests.test_v2 tests.test_v2_parity tests.test_recipe_api tests.test_ai_recipe_ui tests.test_recipe_validator tests.test_recipe_generator tests.test_analyzer tests.test_gear_mapper tests.test_library tests.test_error_handling tests.test_ui tests.test_integration tests.test_library_ui`
 - **테스트 파일**
@@ -109,7 +109,7 @@
 
 ## 4. 알려진 이슈 / 주의점
 
-1. **보안: `/api/library/*` 인증 없음.** 저장, 목록, 상세, 메모 수정, 삭제, 엑셀 API에 로그인 검사가 없음. 로컬 단일 사용자 환경에서만 사용할 것. 수정에는 세션 인증과 사용자별 데이터 분리가 필요하며 설계 변경이므로 승인 후 진행.
+1. **라이브러리 인증 (2026-12-18 확인 완료):** `/api/library/*` 전체에 `require_library_user`가 붙어 있어 비로그인 호출은 401. 저장소 계층은 `owner_user_id`로 데이터를 나누며, 다른 계정의 곡 조회와 삭제는 404. 임시 DB 두 계정 교차 검증으로 확인함. 이전에 "인증 없음"으로 적힌 문서는 틀린 기록.
 2. **포트 8000의 옛 서버 (PID 21420)** 가 이전 코드를 서빙 중일 수 있음. 확인 후 재시작 필요.
 3. **사운드 레시피 값 미지정:** 대표 사운드 5종은 `unset`. 사용자가 값을 제공해야 `app/core/sound_recipes.py`의 `gears[장비].chain`에 채울 수 있음.
 4. **레시피 엔진 한계:** `fuzz_chorus_guitar` 외에는 실제 레시피가 없음.
@@ -117,8 +117,8 @@
 6. **Windows 한글 출력:** PowerShell에서 한글 출력이 깨지므로 `PYTHONUTF8=1`, `PYTHONIOENCODING=utf-8` 설정 권장.
 7. **Gemini 모델 운영:** 모델명이 자주 바뀌고 503 과부하가 잦음. 404 발생 시 `ListModels`로 현재 모델 확인.
 8. **Git 상태:** 최근 커밋 `4091d22`(main, origin에 push 완료). 커밋은 사용자 요청 시에만 진행.
-10. **장비 조사 실호출 확인 필요:** 자동 테스트는 모두 모킹. 실제 키로 장비 조사 1회 확인 절차 필요(사용자 결정 5번).
-11. **라이브러리 API 인증 없음:** `/api/library/*`는 로그인 검사 없음. 공개 접속 주소를 열기 전에 반드시 보강해야 함.
+10. **장비 조사 실호출 (2026-12-18 완료):** 피클로 `Ableton Live 12 Lite Saturator` 1회 호출. 서비스와 HTTP 경로 모두 모듈 1개, 파라미터 6개(verified 4, estimated 2). 자동 테스트는 여전히 모킹.
+11. **라이브러리 인증 (2026-12-18 확인 완료):** 로그인 검사와 사용자별 분리가 적용되어 있음. 공개 접속 전 추가 보강은 아래 3번 항목 참고.
 9. **기존 설계 문서의 경로:** `docs/*.md`와 과거 워크로그의 `app/static/` 언급은 과거 기록. 현재 구조는 이 문서와 `README.md` 기준.
 
 ---
