@@ -107,13 +107,17 @@ class MusicAnalyzer:
         }
         try:
             resp = requests.post(url, json=payload, timeout=25)
-            if resp.status_code == 200:
-                data = resp.json()
-                text = data["candidates"][0]["content"]["parts"][0]["text"]
-                return json.loads(text)
-        except Exception:
-            pass
-        return None
+        except Exception as e:
+            raise AnalysisError(f"Gemini 연결 실패 ({type(e).__name__}).") from e
+        if resp.status_code != 200:
+            # 실패 사유를 버리지 않는다 (모델명 오류, 키 오류, 한도 초과 등을 구분하기 위해)
+            raise AnalysisError(f"Gemini 응답 오류 (HTTP {resp.status_code}).")
+        try:
+            data = resp.json()
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+            return json.loads(text)
+        except (KeyError, IndexError, ValueError) as e:
+            raise AnalysisError(f"Gemini 응답 형식이 올바르지 않습니다 ({type(e).__name__}).") from e
 
     def _call_openai(self, prompt: str) -> Optional[Dict[str, Any]]:
         if not self.api_key:
