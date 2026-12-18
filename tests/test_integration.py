@@ -55,7 +55,7 @@ class TestFullIntegrationFlow(unittest.TestCase):
 
             # 1. 루트(/) 접속 -> v2 홈
             page.goto(BASE + "/", wait_until="networkidle")
-            self.assertIn("SoundCraft", page.title())
+            self.assertIn("SoundLab", page.title())
             self.assertTrue(page.locator("a.chip").count() >= 3)  # 홈 샘플 칩
 
             # 2. 검색 (Nirvana - Smells Like Teen Spirit)

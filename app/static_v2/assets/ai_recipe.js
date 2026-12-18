@@ -133,11 +133,18 @@
     btn.disabled = true;
     setMsg('AI가 추천 값을 만드는 중입니다. 최대 30초 정도 걸릴 수 있습니다...');
     out.innerHTML = '';
+    var providerSel = document.getElementById('ai-provider');
+    var keyInput = document.getElementById('ai-apikey');
+    var payload = { gear: gearSel.value, description: desc };
+    var provider = providerSel ? providerSel.value : '';
+    var key = keyInput ? keyInput.value.trim() : '';
+    if (key) { payload.provider = provider || 'pickle'; payload.api_key = key; }
+    else if (provider) { payload.provider = provider; }
     fetch('/api/v2/recipe/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ gear: gearSel.value, description: desc })
+      body: JSON.stringify(payload)
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (r.status === 401) throw new Error('로그인 후 사용할 수 있습니다.');
@@ -154,7 +161,10 @@
       renderResult(d);
     }).catch(function (err) {
       setMsg('추천 값을 만들지 못했습니다: ' + err.message, 'err');
-    }).then(function () { btn.disabled = false; });
+    }).then(function () {
+      btn.disabled = false;
+      if (keyInput) keyInput.value = ''; // 키는 요청이 끝나면 화면에서도 지운다
+    });
   }
 
   descEl.addEventListener('input', updateCount);

@@ -120,7 +120,7 @@ class ParityTest(unittest.TestCase):
     def test_legacy_removed_and_root_is_v2(self):
         root = self.c.get("/")
         self.assertEqual(root.status_code, 200)
-        self.assertIn("SoundCraft", root.text)
+        self.assertIn("SoundLab", root.text)
         self.assertEqual(self.c.get("/legacy/index.html").status_code, 404)
         self.assertEqual(self.c.get("/css/style.css").status_code, 404)
 

@@ -8,7 +8,7 @@ import time
 from typing import List, Dict, Optional, Any
 from dataclasses import dataclass, asdict
 
-USER_AGENT = "SoundCraftMusicApp/1.0 (music-analysis-mvp@local)"
+USER_AGENT = "SoundLabMusicApp/1.0 (music-analysis-mvp@local)"
 
 log = logging.getLogger(__name__)
 

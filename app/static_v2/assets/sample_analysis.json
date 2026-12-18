@@ -1,0 +1,56 @@
+{
+  "_notice": "예시 데이터입니다. 실제 AI 분석 결과가 아니며, 화면 구성을 확인하기 위해 직접 작성한 고정 문서입니다.",
+  "track_title": "Billie Jean",
+  "artist": "Michael Jackson",
+  "release_year": "1983",
+  "genre": "Pop / R&B",
+  "analyzer_provider": "예시 데이터 (AI 호출 없음)",
+  "raw_facts_collected": [
+    {
+      "category": "wikipedia",
+      "field": "Personnel",
+      "value": "(예시) 위키백과 곡 문서의 연주자 항목을 근거로 표시하는 자리입니다.",
+      "source": "https://en.wikipedia.org/wiki/Billie_Jean"
+    }
+  ],
+  "sections": [
+    {
+      "id": "rhythm",
+      "title": "리듬",
+      "items": [
+        {
+          "label": "리듬 패턴",
+          "status": "INFERRED",
+          "content": "(예시) 일정한 드럼 패턴 위에 베이스 라인이 반복되는 구조로 해석됩니다.",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "sound",
+      "title": "사운드 질감",
+      "items": [
+        {
+          "label": "건반 음색",
+          "status": "UNVERIFIED",
+          "content": "(예시) 자료에서 확인되지 않은 항목입니다. 실제 분석에서는 근거가 없으면 빈 칸으로 둡니다.",
+          "sources": []
+        }
+      ]
+    }
+  ],
+  "key_sounds": [
+    {
+      "sound_id": "fuzz_chorus_guitar",
+      "name": "(예시) 찌그러진 기타 코러스",
+      "instrument_type": "전기 기타",
+      "role_in_mix": "(예시) 중음역 질감을 채우는 역할",
+      "tonal_characteristics": "(예시) 약한 찌그러짐과 코러스의 흔들림",
+      "playing_technique": "(예시) 코드 스트럼",
+      "effects_applied": ["Fuzz", "Chorus"],
+      "evidence_source": "예시",
+      "evidence_quote": null
+    }
+  ],
+  "key_sound_notes": []
+}

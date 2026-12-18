@@ -23,7 +23,7 @@ def load_dotenv_file(filepath: Path) -> None:
 load_dotenv_file(BASE_DIR / ".env")
 
 class Settings:
-    PROJECT_NAME: str = "SoundCraft"
+    PROJECT_NAME: str = "SoundLab"
     BASE_DIR: Path = BASE_DIR
     DATA_DIR: Path = BASE_DIR / "data"
     

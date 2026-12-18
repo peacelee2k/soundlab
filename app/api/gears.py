@@ -137,18 +137,21 @@ def create_gear(req: GearIn, user: dict = Depends(require_library_user)):
 
 class ResearchRequest(BaseModel):
     name: str = Field(min_length=2, max_length=120)
-    # 사용자 키 또는 서버 키. 사용자 키는 이 요청에만 쓰고 저장하지 않는다 (검색 API 와 같은 정책).
+    # 사용자 키는 이 요청에만 쓰고 저장하지 않는다 (검색 API 와 같은 정책).
+    # 키를 주지 않으면 서버 키(피클)를 쓴다. 서버 키는 피클만 대상이다.
     provider: Optional[str] = None
     api_key: Optional[str] = None
+
+
+RESEARCH_PROVIDERS = ("gemini", "openai", "anthropic", "pickle")
 
 
 @router.post("/research")
 def research(req: ResearchRequest, user: dict = Depends(require_library_user)):
     """AI 장비 조사. 초안만 돌려주며 저장하지 않는다. 사용자는 초안을 확인한 뒤 POST /api/gears 로 저장한다."""
-    # 장비 조사는 피클 게이트웨이만 사용한다. 다른 provider 는 요청이 와도 거절한다 (유료 경로 차단).
     provider = (req.provider or "").strip().lower() or RESEARCH_PROVIDER
-    if provider != RESEARCH_PROVIDER:
-        raise HTTPException(status_code=400, detail="장비 조사는 피클 제공자만 사용할 수 있습니다.")
+    if provider not in RESEARCH_PROVIDERS:
+        raise HTTPException(status_code=400, detail="지원하지 않는 AI 제공자입니다.")
 
     user_key = (req.api_key or "").strip()
     if user_key:
@@ -156,6 +159,9 @@ def research(req: ResearchRequest, user: dict = Depends(require_library_user)):
             raise HTTPException(status_code=400, detail="API 키 형식이 올바르지 않습니다.")
         key = user_key
     else:
+        # 서버 키는 피클만 있다. 다른 제공자는 사용자가 자기 키를 직접 넣어야 한다 (유료 호출 주체 명확화).
+        if provider != RESEARCH_PROVIDER:
+            raise HTTPException(status_code=400, detail=f"{provider} 를 쓰려면 내 API 키를 입력해 주세요.")
         key = settings.PICKLE_API_KEY
         if not key:
             raise HTTPException(status_code=503, detail="서버 AI 키가 설정되지 않았습니다. 내 API 키를 입력해 주세요.")

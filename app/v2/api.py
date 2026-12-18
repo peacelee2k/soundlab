@@ -122,14 +122,39 @@ def sound_recipe(sound_id: str, gear: str = "guitar_rig"):
 class RecipeGenerateIn(BaseModel):
     gear: str = Field(..., max_length=20)
     description: str = Field(..., min_length=1, max_length=1000)
+    # 사용자 키는 이 요청에만 쓰고 저장하지 않는다. 없으면 서버 키(로그인 필요).
+    provider: Optional[str] = Field(default=None, max_length=20)
+    api_key: Optional[str] = Field(default=None, max_length=300)
+
+
+RECIPE_PROVIDERS = ("gemini", "openai", "anthropic", "pickle")
 
 
 @router.post("/recipe/generate")
 def generate_recipe(body: RecipeGenerateIn, sc_v2_session: Optional[str] = Cookie(default=None)):
-    """AI 추천 시작값 레시피 생성. 로그인 필요(AI 호출 비용 보호).
+    """AI 추천 시작값 레시피 생성.
+    - 사용자 키(api_key + provider): 비로그인도 허용. 키는 저장하지 않는다.
+    - 서버 키: 로그인 필요 (유료 호출 보호). 서버 키는 기본 제공자(AI_PROVIDER)만 쓴다.
     공식 자료(facts)는 클라이언트 입력을 받지 않는다 (프롬프트 주입 방지). 결과는 항상 ai_suggestion."""
-    _require_user(sc_v2_session)
     from app.core.recipe_generator import RecipeGenerator
+    from app.config import settings
+
+    user_key = (body.api_key or "").strip()
+    provider = (body.provider or "").strip().lower() or None
+    if user_key:
+        if provider is None:
+            raise HTTPException(status_code=400, detail="API 키를 쓰려면 AI 제공자를 함께 선택해 주세요.")
+        if provider not in RECIPE_PROVIDERS:
+            raise HTTPException(status_code=400, detail="지원하지 않는 AI 제공자입니다.")
+        if not (8 <= len(user_key) <= 300) or any(c.isspace() for c in user_key):
+            raise HTTPException(status_code=400, detail="API 키 형식이 올바르지 않습니다.")
+        result = RecipeGenerator(provider=provider, api_key=user_key).generate(body.gear, body.description, facts=None)
+        return result.to_dict()
+
+    _require_user(sc_v2_session)
+    # 서버 키는 기본 제공자(AI_PROVIDER)만 쓴다. 다른 제공자를 고르면 자기 키를 입력하도록 안내한다.
+    if provider is not None and provider != settings.DEFAULT_PROVIDER.lower():
+        raise HTTPException(status_code=400, detail=f"{provider} 를 쓰려면 내 API 키를 입력해 주세요.")
     result = RecipeGenerator().generate(body.gear, body.description, facts=None)
     return result.to_dict()
 

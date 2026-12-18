@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SoundCraft - 내 장비</title>
+<title>SoundLab - 내 장비</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23ff7fa3'/></svg>">
 <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="logo" href="index.html">SoundCraft</a>
+  <a class="logo" href="index.html">SoundLab</a>
   <nav>
     <a href="index.html">홈</a>
     <a href="search.html">음악 검색</a>
     <a href="studio.html">사운드 스튜디오</a>
     <a href="library.html">내 라이브러리</a>
     <a href="gears.html">내 장비</a>
+    <a href="sample.html">예시 보기</a>
   </nav>
   <span class="spacer"></span>
   <div id="user-area"></div>
@@ -39,6 +40,20 @@
         <input id="r-name" class="field" style="flex:1 1 240px" maxlength="120" placeholder="장비 이름을 입력하세요">
         <button class="btn mint" type="submit" id="r-btn">AI 조사 시작</button>
       </form>
+      <details class="card" style="margin-top:10px">
+        <summary style="cursor:pointer">내 AI API 키 사용 (선택)</summary>
+        <p class="sub" style="margin:8px 0">키를 입력하면 선택한 제공자로 조사합니다. 키는 이 요청에만 쓰이고 저장되지 않습니다. 키를 비우면 서버 기본 키(피클)를 씁니다.</p>
+        <div style="display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center">
+          <select id="r-provider" class="field">
+            <option value="">서버 기본 (피클, 로그인 필요)</option>
+            <option value="pickle">피클 (pickle)</option>
+            <option value="gemini">Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+          </select>
+          <input id="r-apikey" class="field" type="password" autocomplete="off" placeholder="내 API 키 (선택)">
+        </div>
+      </details>
       <p class="cite" id="r-status" style="margin:10px 0 0" hidden></p>
     </section>
 

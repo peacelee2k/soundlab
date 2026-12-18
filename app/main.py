@@ -14,7 +14,7 @@ from app.v2.store import init_v2_schema
 BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(
-    title="SoundCraft MVP",
+    title="SoundLab MVP",
     description="음악 사운드 분석 및 개인 장비 사운드 구현 웹앱",
     version="0.4.0"
 )

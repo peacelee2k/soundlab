@@ -95,3 +95,46 @@ class RecipeGenerateApiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class RecipeUserKeyTest(unittest.TestCase):
+    """사용자 키 경로: 비로그인 허용, 제공자 선택, 키 저장 안 함. 실제 호출 없음 (_call_provider 모킹)."""
+
+    def setUp(self):
+        init_db()
+        self.c = TestClient(app)
+        self.c.post("/api/v2/auth/logout")
+
+    def test_anonymous_with_user_key_allowed_and_provider_used(self):
+        with patch.object(recipe_generator, "_call_provider", return_value=json.dumps(GOOD)) as cp:
+            r = self.c.post("/api/v2/recipe/generate", json={
+                "gear": "ableton", "description": "warm bass", "provider": "openai", "api_key": "sk-test-user-key-1234"})
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(cp.call_args[0][0], "openai")
+        self.assertEqual(cp.call_args[0][1], "sk-test-user-key-1234")
+
+    def test_user_key_without_provider_rejected(self):
+        r = self.c.post("/api/v2/recipe/generate", json={
+            "gear": "ableton", "description": "x", "api_key": "sk-test-user-key-1234"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_user_key_not_stored_anywhere(self):
+        key = "sk-unique-user-key-98765"
+        with patch.object(recipe_generator, "_call_provider", return_value=json.dumps(GOOD)):
+            self.c.post("/api/v2/recipe/generate", json={
+                "gear": "ableton", "description": "x", "provider": "anthropic", "api_key": key})
+        from app.db.database import get_db_path
+        blob = Path(get_db_path()).read_bytes()
+        self.assertNotIn(key.encode(), blob)
+
+    def test_server_key_with_other_provider_rejected_even_if_logged_in(self):
+        # 로그인 후 서버 키로 기본 제공자가 아닌 것을 고르면 400
+        email = "recipe_server_prov@example.com"
+        r = self.c.post("/api/v2/auth/signup", json={"email": email, "password": "password123", "display_name": "t"})
+        if r.status_code == 409:
+            self.c.post("/api/v2/auth/login", json={"email": email, "password": "password123"})
+        other = "openai" if recipe_generator.settings.DEFAULT_PROVIDER.lower() != "openai" else "gemini"
+        with patch.object(recipe_generator, "_call_provider") as cp:
+            r = self.c.post("/api/v2/recipe/generate", json={"gear": "ableton", "description": "x", "provider": other})
+        self.assertEqual(r.status_code, 400)
+        cp.assert_not_called()
+        self.c.post("/api/v2/auth/logout")

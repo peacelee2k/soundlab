@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundLab - 예시 결과 보기</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23ff7fa3'/></svg>">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html">SoundLab</a>
+  <nav>
+    <a href="index.html">홈</a>
+    <a href="search.html">음악 검색</a>
+    <a href="studio.html">사운드 스튜디오</a>
+    <a href="library.html">내 라이브러리</a>
+    <a href="gears.html">내 장비</a>
+    <a href="sample.html">예시 보기</a>
+  </nav>
+  <span class="spacer"></span>
+  <div id="user-area"></div>
+</header>
+
+<main class="page">
+  <h1>예시 결과 보기</h1>
+  <p class="sub">API 키 없이 화면 구성을 볼 수 있는 예시입니다. 실제 AI 분석 결과가 아닙니다.</p>
+
+  <div class="note" style="background:#fff0d6;color:#8a5207">
+    <b>예시 데이터</b>: 이 화면의 내용은 직접 작성한 고정 예시입니다. AI 호출, 외부 자료 수집, 저장이 일어나지 않습니다.
+    실제 결과를 보려면 <a href="search.html" style="color:#8a5207;font-weight:700;text-decoration:underline">음악 검색</a>에서 곡을 분석하세요 (API 키 입력 또는 로그인 필요).
+  </div>
+
+  <div id="sample-result" style="margin-top:18px"></div>
+</main>
+
+<script src="assets/app.js"></script>
+<script src="assets/sample.js"></script>
+</body>
+</html>

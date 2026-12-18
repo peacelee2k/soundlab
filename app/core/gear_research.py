@@ -158,7 +158,7 @@ def _fetch_text(url: str) -> Optional[str]:
     import urllib.request
     import urllib.error
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "SoundCraftMusicApp/1.0 (music-analysis-mvp@local)"})
+        req = urllib.request.Request(url, headers={"User-Agent": "SoundLabMusicApp/1.0 (music-analysis-mvp@local)"})
         with urllib.request.urlopen(req, timeout=15) as resp:
             raw = resp.read(2_000_000)
         return raw.decode("utf-8", errors="ignore")

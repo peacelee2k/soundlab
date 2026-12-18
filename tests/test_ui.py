@@ -38,7 +38,7 @@ class TestVisualUI(unittest.TestCase):
 
             # 1. 페이지 로드 (/ = v2 홈)
             page.goto(f"http://127.0.0.1:{PORT}/", wait_until="networkidle")
-            self.assertIn("SoundCraft", page.title())
+            self.assertIn("SoundLab", page.title())
 
             # 2. 스튜디오 열기: 체인 렌더링 (Guitar Rig 기본)
             page.goto(f"http://127.0.0.1:{PORT}/studio.html", wait_until="networkidle")

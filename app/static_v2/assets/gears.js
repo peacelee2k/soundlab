@@ -120,7 +120,14 @@
     draft = null;
     draftCard.hidden = true;
     showMsg('');
-    req('POST', '/api/gears/research', { name: name }).then(function (d) {
+    var providerSel = document.getElementById('r-provider');
+    var keyInput = document.getElementById('r-apikey');
+    var body = { name: name };
+    var provider = providerSel ? providerSel.value : '';
+    var key = keyInput ? keyInput.value.trim() : '';
+    if (key) { body.provider = provider || 'pickle'; body.api_key = key; }
+    else if (provider) { body.provider = provider; }
+    req('POST', '/api/gears/research', body).then(function (d) {
       draft = d.draft;
       rStatus.hidden = true;
       draftCard.hidden = false;
@@ -137,7 +144,10 @@
     }).catch(function (err) {
       rStatus.hidden = true;
       showMsg('조사에 실패했습니다: ' + err.message, 'err');
-    }).then(function () { rBtn.disabled = false; });
+    }).then(function () {
+      rBtn.disabled = false;
+      if (keyInput) keyInput.value = ''; // 키는 요청이 끝나면 화면에서도 지운다
+    });
   }
 
   function save(e) {

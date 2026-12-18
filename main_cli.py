@@ -15,7 +15,7 @@ def format_terminal_report(result: MusicAnalysisResult) -> str:
     """분석 결과를 가독성 높은 터미널 리포트 형식으로 출력"""
     lines = []
     lines.append("=" * 80)
-    lines.append(f"🎵 [SoundCraft 음악 분석 리포트] {result.track_title} - {result.artist}")
+    lines.append(f"🎵 [SoundLab 음악 분석 리포트] {result.track_title} - {result.artist}")
     lines.append(f"   발매일: {result.release_year or '미상'} | 장르: {result.genre} | 분석엔진: {result.analyzer_provider}")
     lines.append("=" * 80)
 
@@ -87,7 +87,7 @@ def format_gear_recipe_report(recipe: GearRecipe) -> str:
     """장비별 사운드 구현 레시피를 터미널 리포트 형식으로 출력"""
     lines = []
     lines.append("=" * 80)
-    lines.append(f"🎛️ [SoundCraft 2단계: 사운드 구현 가이드] {recipe.sound_name}")
+    lines.append(f"🎛️ [SoundLab 2단계: 사운드 구현 가이드] {recipe.sound_name}")
     lines.append(f"   타겟 장비: {recipe.target_gear}")
     lines.append("=" * 80)
 
@@ -127,7 +127,7 @@ def run_analysis(title: str, artist: str, api_key: str = None, provider: str = N
     return result
 
 def main():
-    parser = argparse.ArgumentParser(description="SoundCraft CLI (음악 분석 및 사운드 구현)")
+    parser = argparse.ArgumentParser(description="SoundLab CLI (음악 분석 및 사운드 구현)")
     parser.add_argument("--title", type=str, help="곡명")
     parser.add_argument("--artist", type=str, help="아티스트명")
     parser.add_argument("--provider", type=str, default="gemini", help="AI 제공자 (gemini, openai, anthropic)")
@@ -153,7 +153,7 @@ def main():
     artist = args.artist
 
     if not title or not artist:
-        print("=== SoundCraft: AI 음악 분석 및 장비별 사운드 구현 CLI ===")
+        print("=== SoundLab: AI 음악 분석 및 장비별 사운드 구현 CLI ===")
         print("1. 음악 검색 및 음악 분석")
         print("2. 퍼즈 기타 사운드 구현 레시피 확인")
         choice = input("원하는 모드를 선택하세요 (1 또는 2): ").strip()

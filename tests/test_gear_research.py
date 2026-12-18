@@ -130,11 +130,20 @@ class ResearchApiTest(unittest.TestCase):
         r = self.client.post("/api/gears/research", json={"name": "Acme Amp", "api_key": "abcdefgh1234", "provider": "nope"})
         self.assertEqual(r.status_code, 400)
 
-    def test_non_pickle_provider_blocked_even_with_user_key(self):
-        """장비 조사는 피클 외 provider 를 거절한다. 사용자 키가 있어도 다른 엔드포인트로 가지 않는다."""
+    def test_all_providers_allowed_with_user_key(self):
+        """사용자 키가 있으면 모든 제공자를 쓸 수 있다. 키는 요청에만 쓰인다."""
+        with mock.patch("app.api.gears.research_gear") as rg:
+            rg.return_value = {"draft": {"modules": []}, "notes": [], "provider": "x"}
+            for prov in ("openai", "gemini", "anthropic", "pickle"):
+                r = self.client.post("/api/gears/research", json={"name": "Acme Amp", "api_key": "abcdefgh1234", "provider": prov})
+                self.assertEqual(r.status_code, 200, prov)
+        self.assertEqual([c[0][1] for c in rg.call_args_list], ["openai", "gemini", "anthropic", "pickle"])
+
+    def test_server_key_only_for_pickle(self):
+        """서버 키는 피클만 있으므로 다른 제공자를 키 없이 고르면 400."""
         with mock.patch("app.api.gears.research_gear") as rg:
             for prov in ("openai", "gemini", "anthropic"):
-                r = self.client.post("/api/gears/research", json={"name": "Acme Amp", "api_key": "abcdefgh1234", "provider": prov})
+                r = self.client.post("/api/gears/research", json={"name": "Acme Amp", "provider": prov})
                 self.assertEqual(r.status_code, 400, prov)
         rg.assert_not_called()
 

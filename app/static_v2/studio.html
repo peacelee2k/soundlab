@@ -1,21 +1,22 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SoundCraft - 사운드 스튜디오</title>
+<title>SoundLab - 사운드 스튜디오</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23ff7fa3'/></svg>">
 <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="logo" href="index.html" data-edit="theme.accent">SoundCraft</a>
+  <a class="logo" href="index.html" data-edit="theme.accent">SoundLab</a>
   <nav>
     <a href="index.html" data-edit="texts.nav.home">홈</a>
     <a href="search.html" data-edit="texts.nav.search">음악 검색</a>
     <a href="studio.html" data-edit="texts.nav.studio">사운드 스튜디오</a>
     <a href="library.html" data-edit="texts.nav.library">내 라이브러리</a>
     <a href="gears.html">내 장비</a>
+    <a href="sample.html">예시 보기</a>
   </nav>
   <span class="spacer"></span>
   <div id="user-area"></div>
@@ -75,6 +76,20 @@
       원곡에서 실제로 쓰인 설정이 아닙니다. 제안 값은 허용 목록과 범위를 통과한 항목만 표시합니다.
     </p>
     <textarea id="ai-desc" class="field" maxlength="1000" placeholder="예: 따뜻하고 살짝 찌그러진 베이스, 저역은 남기고 고역만 부드럽게" style="height:auto;min-height:72px;border-radius:14px;padding:10px 14px"></textarea>
+    <details style="margin-top:10px">
+      <summary style="cursor:pointer;font-size:14px;color:#6b6572">내 AI API 키 사용 (선택)</summary>
+      <p class="cite" style="margin:8px 0">키는 이 요청에만 쓰이고 저장되지 않습니다. 비우면 서버 기본 키를 씁니다(로그인 필요).</p>
+      <div style="display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center">
+        <select id="ai-provider" class="field">
+          <option value="">서버 기본 (로그인 필요)</option>
+          <option value="pickle">피클 (pickle)</option>
+          <option value="gemini">Gemini</option>
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic</option>
+        </select>
+        <input id="ai-apikey" class="field" type="password" autocomplete="off" placeholder="내 API 키 (선택)">
+      </div>
+    </details>
     <div class="row" style="justify-content:space-between;margin-top:8px;flex-wrap:wrap;gap:8px">
       <span class="cite" id="ai-count">0 / 1000</span>
       <button class="btn mint" id="ai-generate" type="button">추천 값 생성</button>
