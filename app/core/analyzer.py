@@ -20,6 +20,28 @@ class AnalysisError(Exception):
 _STATUS_MAP = {"fact": "FACT", "inferred": "INFERRED", "estimated": "INFERRED", "unverified": "UNVERIFIED"}
 
 
+def _text(value: Any, fallback: str = "") -> str:
+    """모델이 null, 숫자, 리스트, dict로 준 값을 문자열로 바꾼다."""
+    if value is None:
+        return fallback
+    if isinstance(value, bool):
+        return str(value)
+    if isinstance(value, list):
+        parts = [_text(v) for v in value]
+        joined = ", ".join(p for p in parts if p)
+        return joined or fallback
+    if isinstance(value, dict):
+        for key in ("content", "value", "name", "text", "description"):
+            if key in value and value[key] is not None:
+                extracted = _text(value[key])
+                if extracted:
+                    return extracted
+        parts = [f"{k}: {_text(v)}" for k, v in value.items() if _text(v)]
+        return ", ".join(parts) or fallback
+    text = str(value).strip()
+    return text or fallback
+
+
 def _section(raw_json: Dict[str, Any], name: str, model) -> Dict[str, Any]:
     """섹션의 필수 항목을 모두 채운다. 빠진 항목이나 내용 없는 항목은 UNVERIFIED 빈 값으로 둔다."""
     section = raw_json.get(name) if isinstance(raw_json, dict) else None
@@ -30,16 +52,21 @@ def _section(raw_json: Dict[str, Any], name: str, model) -> Dict[str, Any]:
         item = section.get(field)
         if isinstance(item, str):
             item = {"status": "fact", "content": item}
-        if not isinstance(item, dict):
+        elif isinstance(item, (int, float, list)):
+            item = {"status": "estimated", "content": _text(item)}
+        elif not isinstance(item, dict):
             item = {}
-        item = dict(item)
-        status = _STATUS_MAP.get(str(item.get("status", "")).strip().lower(), "UNVERIFIED")
-        content = item.get("content") or ""
-        if not str(content).strip():
+        status = _STATUS_MAP.get(_text(item.get("status")).lower(), "UNVERIFIED")
+        content = _text(item.get("content"))
+        if not content:
             status, content = "UNVERIFIED", ""
-        item["status"] = status
-        item["content"] = str(content)
-        out[field] = item
+        out[field] = {
+            "status": status,
+            "content": content,
+            "source": _text(item.get("source")) or None,
+            "confidence": _text(item.get("confidence"), "보통"),
+            "details": _text(item.get("details")) or None,
+        }
     return out
 
 from app.config import settings
@@ -64,7 +91,52 @@ ANALYSIS_SYSTEM_PROMPT = """당신은 음악 프로덕션, 음향 공학, 음악
 2. 각 항목의 status 는 항상 "estimated" 로 적는다. 자료에서 직접 확인된 사실(예: 발매일, 공식 크레딧)만 "fact" 로 적는다.
 3. 각 항목 confidence 에는 확신 정도를 "높음", "중간", "낮음" 중 하나로 적는다.
 4. 대표 사운드: 곡의 정체성을 대표하는 사운드 1~2개(예: 퍼즈 기타, 신스 리프, 신스 베이스 등)를 상세히 분리 식별하고 key_sounds 에 담는다.
-5. 출력 형식: 반드시 유효한 JSON 형식으로만 응답한다. 마크다운 백틱 없이 순수 JSON만 반환한다.
+5. 출력 형식: 반드시 아래 JSON 키 구조에 맞춘 유효한 JSON 객체만 반환한다. 마크다운 백틱 없이 순수 JSON만 반환한다.
+
+[JSON 출력 구조]
+{
+  "track_title": "곡명",
+  "artist": "아티스트",
+  "release_year": "발매 연도",
+  "genre": "장르",
+  "harmony": {
+    "key": {"status": "estimated", "content": "...", "confidence": "높음", "details": "..."},
+    "progression": {"status": "estimated", "content": "...", "confidence": "중간", "details": "..."},
+    "characteristics": {"status": "estimated", "content": "...", "confidence": "중간", "details": "..."}
+  },
+  "rhythm": {
+    "bpm": {"status": "estimated", "content": "...", "confidence": "높음", "details": "..."},
+    "time_signature": {"status": "estimated", "content": "...", "confidence": "높음", "details": "..."},
+    "groove_style": {"status": "estimated", "content": "...", "confidence": "중간", "details": "..."}
+  },
+  "instruments": {
+    "primary_instruments": {"status": "estimated", "content": "...", "confidence": "높음", "details": "..."},
+    "layering": {"status": "estimated", "content": "...", "confidence": "중간", "details": "..."},
+    "vocal_style": {"status": "estimated", "content": "...", "confidence": "중간", "details": "..."}
+  },
+  "sound": {
+    "tonal_balance": {"status": "estimated", "content": "...", "confidence": "중간", "details": "..."},
+    "saturation_distortion": {"status": "estimated", "content": "...", "confidence": "중간", "details": "..."},
+    "spatial_reverb_delay": {"status": "estimated", "content": "...", "confidence": "중간", "details": "..."}
+  },
+  "production": {
+    "mix_balance": {"status": "estimated", "content": "...", "confidence": "중간", "details": "..."},
+    "producer_engineer": {"status": "fact", "content": "...", "confidence": "높음", "source": "...", "details": "..."},
+    "recording_gear_studio": {"status": "estimated", "content": "...", "confidence": "낮음", "details": "..."}
+  },
+  "key_sounds": [
+    {
+      "sound_id": "fuzz_guitar",
+      "name": "대표 사운드 이름",
+      "instrument_type": "Guitar",
+      "role_in_mix": "곡 내 역할",
+      "tonal_characteristics": "음색 및 질감 특성",
+      "playing_technique": "연주 기법",
+      "effects_applied": ["Fuzz", "Chorus"]
+    }
+  ],
+  "key_sound_notes": []
+}
 """
 
 def generate_analysis_prompt(ctx: TrackContext) -> str:
@@ -246,6 +318,7 @@ class MusicAnalyzer:
         try:
             return self._build_result(raw_json, ctx, self.provider)
         except Exception as e:
+            logger.warning("AI 응답 스키마 변환 실패 (provider=%s): %s", self.provider, e)
             raise AnalysisError(f"AI 응답 형식이 올바르지 않습니다 ({type(e).__name__}).") from e
 
     @staticmethod
@@ -278,25 +351,108 @@ class MusicAnalyzer:
                 sec[item] = cur
         return raw_json
 
-    def _build_result(self, raw_json: Dict[str, Any], ctx: TrackContext, provider: str) -> MusicAnalysisResult:
+    @staticmethod
+    def _text(value: Any, fallback: str = "") -> str:
+        """모델이 null, 숫자, 리스트, dict로 준 값을 문자열로 바꾼다."""
+        return _text(value, fallback)
+
+    @staticmethod
+    def _to_bool(value: Any) -> bool:
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            return value.strip().lower() in ("true", "1", "yes")
+        return bool(value)
+
+    @classmethod
+    def _sanitize_key_sounds(cls, items: Any) -> list:
+        """KeySound 필수 필드를 채운다. 항목이 dict가 아니면 버린다."""
+        if isinstance(items, dict):
+            items = [items]
+        if not isinstance(items, list):
+            return []
+        cleaned = []
+        for idx, raw in enumerate(items):
+            if not isinstance(raw, dict):
+                continue
+            name = cls._text(
+                raw.get("name") or raw.get("title") or raw.get("sound_name"),
+                f"sound_{idx + 1}",
+            )
+            sound_id = cls._text(
+                raw.get("sound_id") or raw.get("id"),
+                re.sub(r"[^a-z0-9_]+", "_", name.lower()).strip("_") or f"sound_{idx + 1}",
+            )
+            raw_effects = raw.get("effects_applied")
+            if raw_effects is None:
+                raw_effects = raw.get("effects")
+            if isinstance(raw_effects, list):
+                effects = [cls._text(e) for e in raw_effects if cls._text(e)]
+            elif isinstance(raw_effects, str):
+                effects = [part.strip() for part in raw_effects.split(",") if part.strip()]
+            else:
+                effects = []
+            cleaned.append({
+                "sound_id": sound_id,
+                "name": name,
+                "instrument_type": cls._text(
+                    raw.get("instrument_type") or raw.get("instrument") or raw.get("category"),
+                    "Unknown",
+                ),
+                "role_in_mix": cls._text(raw.get("role_in_mix") or raw.get("role")),
+                "tonal_characteristics": cls._text(
+                    raw.get("tonal_characteristics") or raw.get("description") or raw.get("tone") or raw.get("characteristics")
+                ),
+                "playing_technique": cls._text(raw.get("playing_technique") or raw.get("technique")),
+                "effects_applied": effects,
+                "is_verified": cls._to_bool(raw.get("is_verified", False)),
+                "evidence_level": cls._text(raw.get("evidence_level"), "none"),
+                "evidence_source": cls._text(raw.get("evidence_source")) or None,
+                "evidence_quote": cls._text(raw.get("evidence_quote")) or None,
+            })
+        return cleaned
+
+    @classmethod
+    def _sanitize_notes(cls, items: Any) -> List[str]:
+        """key_sound_notes를 문자열 리스트로 정제한다."""
+        if items is None:
+            return []
+        if isinstance(items, str):
+            text = items.strip()
+            return [text] if text else []
+        if isinstance(items, list):
+            return [cls._text(x) for x in items if cls._text(x)]
+        text = cls._text(items)
+        return [text] if text else []
+
+    def _build_result(self, raw_json: Any, ctx: TrackContext, provider: str) -> MusicAnalysisResult:
+        if isinstance(raw_json, list) and raw_json and isinstance(raw_json[0], dict):
+            raw_json = raw_json[0]
+        if not isinstance(raw_json, dict):
+            raw_json = {}
         raw_json = self._fill_from_facts(raw_json, ctx)
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         return MusicAnalysisResult(
-            track_title=raw_json.get("track_title", ctx.official_title),
-            artist=raw_json.get("artist", ctx.official_artist),
-            release_year=str(raw_json.get("release_year") or ctx.release_date or ""),
-            genre=raw_json.get("genre") or ", ".join(ctx.genres),
+            track_title=self._text(raw_json.get("track_title"), ctx.official_title or ""),
+            artist=self._text(raw_json.get("artist"), ctx.official_artist or ""),
+            release_year=self._text(raw_json.get("release_year"), ctx.release_date or ""),
+            genre=self._text(raw_json.get("genre"), ", ".join(ctx.genres)),
             # 모델이 섹션이나 항목을 빼먹어도 전체를 버리지 않는다. 빠진 항목은 UNVERIFIED 빈 값으로 채운다.
             harmony=HarmonyAnalysis(**_section(raw_json, "harmony", HarmonyAnalysis)),
             rhythm=RhythmAnalysis(**_section(raw_json, "rhythm", RhythmAnalysis)),
             instruments=InstrumentsAnalysis(**_section(raw_json, "instruments", InstrumentsAnalysis)),
             sound=SoundAnalysis(**_section(raw_json, "sound", SoundAnalysis)),
             production=ProductionAnalysis(**_section(raw_json, "production", ProductionAnalysis)),
-            key_sounds=[KeySound(**ks) for ks in raw_json.get("key_sounds", [])],
-            key_sound_notes=list(raw_json.get("key_sound_notes", []) or []),
+            key_sounds=[KeySound(**ks) for ks in self._sanitize_key_sounds(raw_json.get("key_sounds"))],
+            key_sound_notes=self._sanitize_notes(raw_json.get("key_sound_notes")),
             raw_facts_collected=[
-                {"category": f.category, "field": f.field, "value": f.value, "source": f.source_name}
+                {
+                    "category": str(f.category or ""),
+                    "field": str(f.field or ""),
+                    "value": str(f.value or ""),
+                    "source": str(f.source_name or ""),
+                }
                 for f in ctx.facts
             ],
             analyzer_provider=provider,

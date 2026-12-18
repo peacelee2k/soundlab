@@ -88,6 +88,83 @@ class AnalyzerFallbackTest(unittest.TestCase):
             with self.assertRaises(AnalysisError):
                 self._analyzer().analyze(_ctx())
 
+    def test_loose_gemini_json_types_do_not_raise_validation_error(self):
+        """Gemini가 null, 숫자, 리스트, 불완전한 key_sounds를 반환해도 ValidationError 없이 파싱한다."""
+        loose = {
+            "track_title": None,
+            "artist": ["Nirvana"],
+            "release_year": 1991,
+            "genre": ["Grunge", "Alternative Rock"],
+            "harmony": {
+                "key": {"status": "estimated", "content": "F minor", "confidence": None, "details": ["파워코드 중심"]},
+                "progression": {"status": "estimated", "content": ["F5", "Bb5", "Ab5", "Db5"], "confidence": 85, "source": None},
+                "characteristics": {"status": "estimated", "content": "직선적", "source": {"name": "analysis"}},
+            },
+            "rhythm": {
+                "bpm": 117,
+                "time_signature": {"status": "estimated", "content": "4/4", "confidence": None},
+                "groove_style": {"status": "estimated", "content": "스트레이트 8비트"},
+            },
+            "instruments": {
+                "primary_instruments": ["Electric Guitar", "Bass", "Drums"],
+                "layering": {"status": "estimated", "content": "클린 벌스 / 디스토션 코러스"},
+                "vocal_style": {"status": "estimated", "content": "거친 록 보컬"},
+            },
+            "sound": {
+                "tonal_balance": {"status": "estimated", "content": "중역 강조"},
+                "saturation_distortion": {"status": "estimated", "content": "강한 디스토션"},
+                "spatial_reverb_delay": {"status": "estimated", "content": "룸 리버브"},
+            },
+            "production": {
+                "mix_balance": {"status": "estimated", "content": "드럼과 기타 전면 배치"},
+                "producer_engineer": {"status": "fact", "content": "Butch Vig", "confidence": None},
+                "recording_gear_studio": {"status": "estimated", "content": "Sound City Studios"},
+            },
+            "key_sounds": [
+                {"name": "퍼즈 기타", "instrument": "Guitar", "description": "거친 디스토션 리프", "effects": "Distortion, Chorus"},
+                {"name": "Grunge Riff", "effects_applied": [None, "Small Clone", 123], "is_verified": "false"},
+                "invalid-string-entry",
+            ],
+            "key_sound_notes": "대표 사운드 추정 포함",
+        }
+        with mock.patch.object(MusicAnalyzer, "_call_gemini", return_value=loose):
+            result = MusicAnalyzer(api_key="test-key", provider="gemini").analyze(_ctx())
+
+        self.assertEqual(result.track_title, "Smells Like Teen Spirit")
+        self.assertEqual(result.artist, "Nirvana")
+        self.assertEqual(result.release_year, "1991")
+        self.assertEqual(result.genre, "Grunge, Alternative Rock")
+        self.assertEqual(result.harmony.key.confidence, "보통")
+        self.assertEqual(result.harmony.key.details, "파워코드 중심")
+        self.assertEqual(result.harmony.progression.content, "F5, Bb5, Ab5, Db5")
+        self.assertEqual(result.rhythm.bpm.content, "117")
+        self.assertEqual(result.instruments.primary_instruments.content, "Electric Guitar, Bass, Drums")
+        self.assertEqual(len(result.key_sounds), 2)
+        self.assertEqual(result.key_sounds[0].sound_id, "sound_1")
+        self.assertEqual(result.key_sounds[0].instrument_type, "Guitar")
+        self.assertEqual(result.key_sounds[0].tonal_characteristics, "거친 디스토션 리프")
+        self.assertEqual(result.key_sounds[0].effects_applied, ["Distortion", "Chorus"])
+        self.assertEqual(result.key_sounds[1].sound_id, "grunge_riff")
+        self.assertEqual(result.key_sounds[1].effects_applied, ["Small Clone", "123"])
+        self.assertFalse(result.key_sounds[1].is_verified)
+        self.assertEqual(result.key_sound_notes, ["대표 사운드 추정 포함"])
+
+    def test_null_key_sounds_and_list_wrapper_response(self):
+        """key_sounds가 null이거나 응답이 배열로 감싸져 있어도 정상 파싱한다."""
+        payload = _valid_json()
+        payload["key_sounds"] = None
+        payload["key_sound_notes"] = [None, 42, "메모"]
+        with mock.patch.object(MusicAnalyzer, "_call_gemini", return_value=[payload]):
+            result = MusicAnalyzer(api_key="test-key", provider="gemini").analyze(_ctx())
+        self.assertEqual(result.key_sounds, [])
+        self.assertEqual(result.key_sound_notes, ["42", "메모"])
+
+    def test_system_prompt_includes_expected_schema_keys(self):
+        """시스템 프롬프트에 기대 JSON 섹션과 key_sounds 필드명이 명시되어 있어야 한다."""
+        from app.core.analyzer import ANALYSIS_SYSTEM_PROMPT
+        for key in ("harmony", "rhythm", "instruments", "sound", "production", "key_sounds", "sound_id", "instrument_type"):
+            self.assertIn(key, ANALYSIS_SYSTEM_PROMPT)
+
 
 if __name__ == "__main__":
     unittest.main()
