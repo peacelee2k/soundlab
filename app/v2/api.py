@@ -151,10 +151,14 @@ def generate_recipe(body: RecipeGenerateIn, sc_v2_session: Optional[str] = Cooki
         result = RecipeGenerator(provider=provider, api_key=user_key).generate(body.gear, body.description, facts=None)
         return result.to_dict()
 
-    _require_user(sc_v2_session)
+    user = _require_user(sc_v2_session)
     # 서버 키는 기본 제공자(AI_PROVIDER)만 쓴다. 다른 제공자를 고르면 자기 키를 입력하도록 안내한다.
     if provider is not None and provider != settings.DEFAULT_PROVIDER.lower():
         raise HTTPException(status_code=400, detail=f"{provider} 를 쓰려면 내 API 키를 입력해 주세요.")
+    try:
+        store.consume_server_ai(int(user["id"]), "recipe")
+    except store.DailyLimitExceeded:
+        raise HTTPException(status_code=429, detail=store.daily_limit_message())
     result = RecipeGenerator().generate(body.gear, body.description, facts=None)
     return result.to_dict()
 

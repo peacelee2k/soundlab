@@ -78,6 +78,13 @@ def search_and_analyze(req: SearchRequest, sc_v2_session: Optional[str] = Cookie
             detail="해당 곡 정보를 찾지 못했습니다. 곡명과 아티스트 철자를 확인하거나 영문 표기로 다시 입력해 주세요."
         )
 
+    # 서버 키 사용: 로그인 사용자별 일일 한도 차감. 바깥 try 밖에서 해야 429가 500으로 바뀌지 않는다.
+    if not user_key:
+        try:
+            v2_store.consume_server_ai_for_token(sc_v2_session, "analysis")
+        except v2_store.DailyLimitExceeded:
+            raise HTTPException(status_code=429, detail=v2_store.daily_limit_message())
+
     try:
         # 2. 사용자 키가 있으면 그 키로, 없으면 서버 키(로그인 사용자만)로 분석
         if user_key:

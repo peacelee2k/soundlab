@@ -24,6 +24,7 @@ from app.api.search import MIN_KEY_LEN, MAX_KEY_LEN
 # 장비 조사에 쓸 유일한 AI 제공자 (피클 게이트웨이). 다른 제공자 경로는 열지 않는다.
 RESEARCH_PROVIDER = "pickle"
 from app.config import settings
+from app.v2 import store as v2_store
 from app.core.gear_research import research_gear
 from app.core.gear_whitelist import GEARS
 from app.core.recipe_generator import GenerationError
@@ -165,6 +166,10 @@ def research(req: ResearchRequest, user: dict = Depends(require_library_user)):
         key = settings.PICKLE_API_KEY
         if not key:
             raise HTTPException(status_code=503, detail="서버 AI 키가 설정되지 않았습니다. 내 API 키를 입력해 주세요.")
+        try:
+            v2_store.consume_server_ai(int(user["id"]), "gear_research")
+        except v2_store.DailyLimitExceeded:
+            raise HTTPException(status_code=429, detail=v2_store.daily_limit_message())
 
     try:
         result = research_gear(req.name, provider, key)

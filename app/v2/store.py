@@ -6,6 +6,7 @@ v2_ 접두사 테이블만 추가한다.
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -49,10 +50,71 @@ CREATE TABLE IF NOT EXISTS v2_analyses (
     analysis_json TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS v2_server_ai_usage (
+    user_id INTEGER NOT NULL REFERENCES v2_users(id) ON DELETE CASCADE,
+    usage_date TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, usage_date, kind)
+);
 """
 
 SESSION_DAYS = 14
 PASSWORD_MIN_LEN = 8
+
+# 서버 키(운영자 비용)를 쓰는 AI 호출의 로그인 사용자별 일일 한도.
+# 사용자 본인 키를 쓰는 호출은 여기에 포함하지 않는다.
+SERVER_AI_DAILY_LIMIT = int(os.getenv("SOUNDCRAFT_SERVER_AI_DAILY_LIMIT", "20"))
+
+
+class DailyLimitExceeded(Exception):
+    pass
+
+
+def daily_limit_message() -> str:
+    return (
+        f"오늘 서버 AI 사용 한도({SERVER_AI_DAILY_LIMIT}회)에 도달했습니다. "
+        "내일 다시 시도하거나, 내 API 키를 입력하면 바로 사용할 수 있습니다."
+    )
+
+
+def consume_server_ai(user_id: int, kind: str) -> None:
+    """서버 키 AI 호출 1회를 기록한다. 한도를 넘으면 DailyLimitExceeded.
+    날짜는 UTC 기준. 확인과 증가를 한 트랜잭션에서 처리해 동시 요청에도 상한을 넘지 않는다."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    conn = sqlite3.connect(str(get_db_path()), isolation_level=None)  # 수동 트랜잭션
+    conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            "SELECT count FROM v2_server_ai_usage WHERE user_id=? AND usage_date=? AND kind=?",
+            (user_id, today, kind),
+        ).fetchone()
+        used = row["count"] if row else 0
+        if used >= SERVER_AI_DAILY_LIMIT:
+            conn.execute("ROLLBACK")
+            raise DailyLimitExceeded(kind)
+        conn.execute(
+            "INSERT INTO v2_server_ai_usage (user_id, usage_date, kind, count) VALUES (?,?,?,1) "
+            "ON CONFLICT(user_id, usage_date, kind) DO UPDATE SET count = count + 1",
+            (user_id, today, kind),
+        )
+        conn.execute("COMMIT")
+    except DailyLimitExceeded:
+        raise
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
+
+
+def consume_server_ai_for_token(token: Optional[str], kind: str) -> None:
+    """세션 토큰으로 사용자를 찾아 서버 키 호출 1회를 차감한다. 비로그인이면 아무것도 하지 않는다(호출 쪽에서 이미 막음)."""
+    user = user_from_token(token)
+    if user is None:
+        return
+    consume_server_ai(int(user["id"]), kind)
 
 # 기본 사이트 설정: 핑크/민트 중심 팔레트. 편집 모드에서 이 값들을 바꾼다.
 DEFAULT_CONFIG: Dict[str, Any] = {
