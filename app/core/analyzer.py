@@ -10,6 +10,7 @@ import requests
 logger = logging.getLogger(__name__)
 
 PICKLE_ANALYSIS_TIMEOUT = 60
+GEMINI_TIMEOUT_SECONDS = 90
 PICKLE_ANALYSIS_MAX_TOKENS = 8000
 
 
@@ -106,7 +107,11 @@ class MusicAnalyzer:
             }
         }
         try:
-            resp = requests.post(url, json=payload, timeout=25)
+            resp = requests.post(url, json=payload, timeout=GEMINI_TIMEOUT_SECONDS)
+        except requests.exceptions.Timeout as e:
+            raise AnalysisError(
+                f"Gemini 응답 시간 초과({GEMINI_TIMEOUT_SECONDS}초). 잠시 후 다시 시도해 주세요."
+            ) from e
         except Exception as e:
             raise AnalysisError(f"Gemini 연결 실패 ({type(e).__name__}).") from e
         if resp.status_code != 200:
