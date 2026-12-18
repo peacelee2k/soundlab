@@ -3,7 +3,7 @@
 > **최종 갱신일:** 2026-12-18
 > **프로젝트 루트:** `C:\Antigravity\261113`
 > **공개 저장소:** https://github.com/peacelee2k/soundcraft (main)
-> **현재 상태:** 0~7단계 구현 완료. 장비 등록 화면, 사용자 API 키 입력(검색·장비·스튜디오), 예시 결과 화면(`sample.html`) 추가. 이름을 SoundLab으로 변경. 자동 테스트 240개 통과.
+> **현재 상태:** 0~7단계 구현 완료. 장비 등록 화면, 사용자 API 키 입력(검색·장비·스튜디오), 예시 결과 화면(`sample.html`) 추가. 이름을 SoundLab으로 변경. 자동 테스트 243개 통과.
 > **최근 커밋:** `4091d22` (사용자 키 입력, 예시 화면, SoundLab 이름 변경). 이전 `0c0cebe`(장비 등록 화면, README).
 > **재작업 요청 프롬프트:** `"PROJECT_HANDOFF.md 읽고 이어서 진행해줘"`
 
@@ -17,7 +17,7 @@
   - `POST /api/v2/recipe/generate`: 사용자 키가 있으면 비로그인 허용. 키 없으면 로그인 필요, 서버 기본 제공자만 사용.
   - `POST /api/gears/research`: 사용자 키가 있으면 4개 제공자 모두 허용. 서버 키는 피클만 대상.
 - **예시 화면** `sample.html` + `assets/sample.js` + `assets/sample_analysis.json`: API 호출 없이 고정 예시만 표시. 직접 작성한 예시이며 실제 AI 응답이 아니라고 화면에 표시.
-- **테스트:** 전체 240개 통과. 신규 `tests/test_sample_and_keys.py`, `tests/test_recipe_api.py`의 사용자 키 테스트, `tests/test_gear_research.py`의 정책 변경 반영. 실제 AI 호출은 모두 모킹.
+- **테스트:** 전체 243개 통과. 신규 `tests/test_sample_and_keys.py`, `tests/test_recipe_api.py`의 사용자 키 테스트, `tests/test_gear_research.py`의 정책 변경 반영. 실제 AI 호출은 모두 모킹.
 - **브라우저 검증:** 키 페이로드 전달, 요청 후 입력칸 비움, 예시 화면의 AI 경로 미호출, 메뉴 링크를 Playwright로 12개 항목 확인.
 - **미결정·남은 일:** 6번 참고. 제출 README는 과제 양식(`C:\Users\82108\Downloads\README.md`) 순서로 작성됨. PMS 제출은 사용자가 직접 진행.
 
@@ -90,7 +90,7 @@
 
 ## 3. 검증 상태
 
-- **전체 테스트 (2026-12-18, 최신):** 240개 통과. 명령: `python -m unittest discover -s tests -p "test_*.py"`
+- **전체 테스트 (2026-12-18, 최신):** 243개 통과. 명령: `python -m unittest discover -s tests -p "test_*.py"`
 - **이전 기록 (2026-12-17):** 116개 통과 (워크로그 기록)
   `python -m unittest tests.test_v2 tests.test_v2_parity tests.test_recipe_api tests.test_ai_recipe_ui tests.test_recipe_validator tests.test_recipe_generator tests.test_analyzer tests.test_gear_mapper tests.test_library tests.test_error_handling tests.test_ui tests.test_integration tests.test_library_ui`
 - **테스트 파일**
@@ -120,7 +120,7 @@
 10. **장비 조사 실호출 (2026-12-18 완료):** 피클로 `Ableton Live 12 Lite Saturator` 1회 호출. 서비스와 HTTP 경로 모두 모듈 1개, 파라미터 6개(verified 4, estimated 2). 자동 테스트는 여전히 모킹.
 11. **라이브러리 인증 (2026-12-18 확인 완료):** 로그인 검사와 사용자별 분리가 적용되어 있음.
 12. **서버 키 AI 일일 한도 (2026-12-18 구현):** 로그인 사용자별 하루 기본 20회(`SOUNDCRAFT_SERVER_AI_DAILY_LIMIT`). 곡 분석(`analysis`), 장비 조사(`gear_research`), AI 추천(`recipe`) 각각 따로 셈. 사용자 키 호출은 차감하지 않음. 초과 시 HTTP 429와 안내 문구. 저장은 `v2_server_ai_usage` 테이블(`store.consume_server_ai`, UTC 날짜). 테스트 `tests/test_daily_limit.py`.
-13. **공개 접속 남은 일:** 세션 쿠키 보안(HTTPS 여부, `Secure` 플래그), 배포 방식 결정, 공개 주소 확정. 한도와 인증은 적용됨.
+13. **공개 접속 남은 일:** 쿠키 `Secure`는 환경변수 `SOUNDCRAFT_COOKIE_SECURE=1`로 켬(2026-12-18 구현, 기본은 로컬 HTTP 호환을 위해 끔). HTTPS 배포 시 반드시 1로 설정. 배포 방식과 공개 주소는 아직 미정. 한도와 인증은 적용됨.
 9. **기존 설계 문서의 경로:** `docs/*.md`와 과거 워크로그의 `app/static/` 언급은 과거 기록. 현재 구조는 이 문서와 `README.md` 기준.
 
 ---

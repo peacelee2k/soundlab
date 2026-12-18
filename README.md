@@ -41,7 +41,7 @@ python run_app.py
 - **키 없이 확인**: 상단 메뉴 `예시 보기`에서 분석 화면 구성을 볼 수 있습니다. 직접 작성한 예시 데이터이며 실제 AI 응답이 아니라고 화면에 표시합니다.
 - **실제 기능 확인**: `음악 검색`(예: Billie Jean / Michael Jackson) → 대표 사운드의 `이 사운드 스튜디오에서 구현` → `내 장비`에서 장비 조사 → 초안 확인 후 저장 → `내 라이브러리`에서 저장 결과 확인. 각 화면의 `내 AI API 키 사용 (선택)`에 키를 입력하면 AI 기능을 바로 쓸 수 있습니다.
 
-테스트: `python -m unittest discover -s tests -p "test_*.py"` (240개)
+테스트: `python -m unittest discover -s tests -p "test_*.py"` (243개)
 
 ## 시연 영상 (선택)
 

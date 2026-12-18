@@ -1,5 +1,6 @@
 """v2 API: 가입(인증 없음)/로그인/로그아웃, 사이트 설정 편집(관리자 전용)."""
 import json
+import os
 import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
@@ -49,9 +50,15 @@ def _require_admin(token: Optional[str]) -> Dict[str, Any]:
     return user
 
 
+# 공개 HTTPS 배포에서는 SOUNDCRAFT_COOKIE_SECURE=1 로 켠다.
+# 로컬 HTTP(127.0.0.1)에서 켜면 브라우저가 쿠키를 저장하지 않으므로 기본값은 끈 상태.
+COOKIE_SECURE = os.getenv("SOUNDCRAFT_COOKIE_SECURE", "0").strip() in ("1", "true", "yes")
+
+
 def _set_cookie(response: Response, token: str) -> None:
     response.set_cookie(
-        COOKIE, token, max_age=store.SESSION_DAYS * 86400, httponly=True, samesite="lax", path="/"
+        COOKIE, token, max_age=store.SESSION_DAYS * 86400, httponly=True,
+        samesite="lax", path="/", secure=COOKIE_SECURE,
     )
 
 
@@ -238,7 +245,7 @@ def login(body: LoginIn, response: Response):
 @router.post("/auth/logout")
 def logout(response: Response, sc_v2_session: Optional[str] = Cookie(default=None)):
     store.delete_session(sc_v2_session)
-    response.delete_cookie(COOKIE, path="/")
+    response.delete_cookie(COOKIE, path="/", secure=COOKIE_SECURE, samesite="lax", httponly=True)
     return {"ok": True}
 
 
