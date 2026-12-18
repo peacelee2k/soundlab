@@ -28,8 +28,24 @@ def _migrate_owner_columns(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_owner ON tracks (owner_user_id)")
 
 
+def _init_postgres() -> None:
+    """Postgres(Neon) 스키마 생성 (idempotent). 장비 테이블(gear_*)은 공개 데모 범위 밖이라 만들지 않는다."""
+    from app.db import pg_adapter
+
+    with pg_adapter.connect() as conn:
+        conn.executescript(SCHEMA_SQL)
+        # 기존 SQLite 마이그레이션과 같은 효과: tracks.owner_user_id 추가 (이미 있으면 무시)
+        conn.execute("ALTER TABLE tracks ADD COLUMN IF NOT EXISTS owner_user_id INTEGER")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_owner ON tracks (owner_user_id)")
+
+
 def init_db() -> None:
     """테이블이 없으면 생성 (idempotent)."""
+    from app.db import pg_adapter
+
+    if pg_adapter.backend() == "postgres":
+        _init_postgres()
+        return
     path = get_db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path))
@@ -50,9 +66,26 @@ def _seed_gear_profiles() -> None:
     seed_gears(WHITELIST, GEAR_LABELS)
 
 
+def insert_id(conn, sql: str, params=()) -> int:
+    """INSERT 후 새 id 를 돌려준다. Postgres(RETURNING) / SQLite(lastrowid) 공통."""
+    if hasattr(conn, "insert_returning_id"):
+        return conn.insert_returning_id(sql, params)
+    return conn.execute(sql, params).lastrowid
+
+
 @contextmanager
 def get_connection() -> Iterator[sqlite3.Connection]:
-    """외래키 제약을 켠 커넥션. 정상 종료 시 commit, 예외 시 rollback 후 close."""
+    """외래키 제약을 켠 커넥션. 정상 종료 시 commit, 예외 시 rollback 후 close.
+
+    SOUNDCRAFT_DB_BACKEND=postgres 이면 Neon(Postgres) 어댑터를 쓴다 (공개 배포용).
+    """
+    from app.db import pg_adapter
+
+    if pg_adapter.backend() == "postgres":
+        with pg_adapter.connect() as pg_conn:
+            yield pg_conn
+        return
+
     conn = sqlite3.connect(str(get_db_path()))
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")

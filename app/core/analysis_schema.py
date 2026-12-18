@@ -79,6 +79,7 @@ def to_v2(data: Dict[str, Any]) -> Dict[str, Any]:
         "raw_facts_collected": data.get("raw_facts_collected") or [],
         "analyzer_provider": data.get("analyzer_provider", "unknown"),
         "analyzed_at": data.get("analyzed_at", ""),
+        "cover_url": data.get("cover_url"),
         "converted_from": 1,
     }
 

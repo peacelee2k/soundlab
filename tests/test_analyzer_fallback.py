@@ -81,10 +81,12 @@ class AnalyzerFallbackTest(unittest.TestCase):
         self.assertEqual(result.harmony.key.status, EvidenceStatus.FACT)
         self.assertEqual(result.harmony.progression.status, EvidenceStatus.UNVERIFIED)
 
-    def test_no_llm_response_uses_fallback(self):
+    def test_no_llm_response_raises_analysis_error(self):
+        """AI 응답이 없으면 규칙 기반 빈 결과 대신 AnalysisError 를 던진다."""
+        from app.core.analyzer import AnalysisError
         with mock.patch.object(MusicAnalyzer, "_call_pickle", return_value=None):
-            result = self._analyzer().analyze(_ctx())
-        self.assertEqual(result.analyzer_provider, "fact_heuristic_engine")
+            with self.assertRaises(AnalysisError):
+                self._analyzer().analyze(_ctx())
 
 
 if __name__ == "__main__":

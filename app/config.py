@@ -28,6 +28,9 @@ class Settings:
     DATA_DIR: Path = BASE_DIR / "data"
     # 읽기 전용 데모 모드: 가입/로그인/저장/서버 키 AI 호출을 막고 DB에 쓰지 않는다 (Vercel 등 공개 데모용).
     READONLY: bool = os.getenv("SOUNDCRAFT_READONLY", "0").strip().lower() in ("1", "true", "yes")
+    # 공개 배포 모드: 서버 AI 키를 쓰지 않는다. 가입/로그인/저장은 열려 있고, 모든 AI 호출은 사용자 본인 키로만 한다.
+    # 로컬 실행(SOUNDCRAFT_PUBLIC 미설정)은 서버 키를 쓰는 유료 버전으로 본다.
+    PUBLIC: bool = os.getenv("SOUNDCRAFT_PUBLIC", "0").strip().lower() in ("1", "true", "yes")
     
     # AI API Keys
     GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")

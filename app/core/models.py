@@ -68,3 +68,4 @@ class MusicAnalysisResult(BaseModel):
     raw_facts_collected: List[Dict[str, str]] = Field(default_factory=list)
     analyzer_provider: str = "unknown"
     analyzed_at: str = ""
+    cover_url: Optional[str] = None

@@ -60,6 +60,7 @@ class TrackContext:
     facts: List[CollectedFact]
     article_snippets: List[str]
     sources: List[str]
+    cover_url: Optional[str] = None  # Cover Art Archive 앨범 이미지 (없으면 None)
 
 def clean_wikitext_value(text: str) -> str:
     """위키마크업 텍스트를 읽기 쉬운 일반 문자열로 정제"""
@@ -180,9 +181,11 @@ class MusicDataCollector:
             for tag in rec.get("tags", []):
                 results["tags"].append(tag.get("name"))
             
-            # 앨범 발매 정보
+            # 앨범 발매 정보 (첫 릴리스 ID는 앨범 아트 조회에 쓴다)
             for rel in rec.get("releases", [])[:3]:
                 results["releases"].append(rel.get("title"))
+                if not results.get("release_mbid") and rel.get("id"):
+                    results["release_mbid"] = rel.get("id")
                 if not results["release_date"] and rel.get("date"):
                     results["release_date"] = rel.get("date")
 
@@ -346,6 +349,7 @@ class MusicDataCollector:
                     if g.strip():
                         genre_set.add(g.strip())
 
+        mbid = mb.get("release_mbid") if mb.get("found") else None
         return TrackContext(
             query_title=title,
             query_artist=artist,
@@ -355,5 +359,6 @@ class MusicDataCollector:
             genres=list(genre_set)[:6],
             facts=facts,
             article_snippets=snippets,
-            sources=list(set(sources))
+            sources=list(set(sources)),
+            cover_url=f"https://coverartarchive.org/release/{mbid}/front-250" if mbid else None,
         )

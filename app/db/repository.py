@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from app.core.analysis_schema import to_v2
-from app.db.database import get_connection
+from app.db.database import get_connection, insert_id
 
 
 class NotFoundError(Exception):
@@ -129,13 +129,13 @@ def save_track_with_recipe(
                  analysis.get("genre"), now, track_id),
             )
         else:
-            cur = conn.execute(
+            track_id = insert_id(
+                conn,
                 "INSERT INTO tracks (owner_user_id, title, artist, release_year, genre, analysis_json, memo, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, '', ?, ?)",
                 (owner_user_id, title, artist, analysis.get("release_year"), analysis.get("genre"),
                  json.dumps(analysis, ensure_ascii=False), now, now),
             )
-            track_id = cur.lastrowid
 
         if overwrite_recipe_id is not None:
             owned = conn.execute(
@@ -150,13 +150,13 @@ def save_track_with_recipe(
             )
             conn.execute("DELETE FROM param_overrides WHERE recipe_id=?", (recipe_id,))
         else:
-            cur = conn.execute(
+            recipe_id = insert_id(
+                conn,
                 "INSERT INTO saved_recipes (track_id, gear, target_gear, sound_id, sound_name, ai_recipe_json, memo, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (track_id, gear, recipe["target_gear"], recipe["sound_id"], recipe["sound_name"],
                  json.dumps(recipe, ensure_ascii=False), recipe_memo, now, now),
             )
-            recipe_id = cur.lastrowid
         _insert_overrides(conn, recipe_id, overrides_norm, now)
 
     return {"track_id": track_id, "recipe_id": recipe_id}

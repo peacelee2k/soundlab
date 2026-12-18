@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from app.core.gear_mapper import GearMapper
 from app.v2 import store
 from app.v2.ranges import is_numeric_unit, range_for
+from app.db.database import insert_id
 from app.v2.store import get_connection
 
 _mapper = GearMapper()
@@ -219,11 +220,11 @@ def signup(body: SignupIn, response: Response):
         if exists:
             raise HTTPException(status_code=409, detail="이미 가입된 이메일입니다.")
         # 최초 가입자만 관리자로 지정하지 않는다. 관리자는 CLI로 지정한다.
-        cur = conn.execute(
+        user_id = insert_id(
+            conn,
             "INSERT INTO v2_users (email, display_name, password_hash, is_admin, created_at) VALUES (?, ?, ?, 0, ?)",
             (email, body.display_name.strip(), store.hash_password(body.password), store.now_iso()),
         )
-        user_id = cur.lastrowid
         token = store.create_session(conn, user_id)
     _set_cookie(response, token)
     return {"id": user_id, "email": email, "display_name": body.display_name.strip(), "is_admin": False}

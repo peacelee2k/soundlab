@@ -1,6 +1,5 @@
 import json
 import logging
-from app.core.key_sounds import extract_key_sounds
 import os
 import re
 import time
@@ -12,6 +11,10 @@ logger = logging.getLogger(__name__)
 
 PICKLE_ANALYSIS_TIMEOUT = 60
 PICKLE_ANALYSIS_MAX_TOKENS = 8000
+
+
+class AnalysisError(Exception):
+    """AI 분석에 실패했을 때. 메시지는 사용자에게 그대로 보여 줄 수 있다."""
 
 _STATUS_MAP = {"fact": "FACT", "inferred": "INFERRED", "estimated": "INFERRED", "unverified": "UNVERIFIED"}
 
@@ -53,19 +56,18 @@ from app.core.models import (
 )
 
 ANALYSIS_SYSTEM_PROMPT = """당신은 음악 프로덕션, 음향 공학, 음악 이론 전문 분석관입니다.
-주어진 음악의 수집된 메타데이터와 공식 팩트 자료를 기반으로 음악 분석 영역(화성, 리듬, 악기 구성, 사운드 질감, 프로덕션) 및 대표 사운드를 분석하십시오.
+주어진 곡의 음악 분석 영역(화성, 리듬, 악기 구성, 사운드 질감, 프로덕션)과 대표 사운드를 모든 항목에 대해 채우십시오.
 
-[분석 원칙 - 엄격 준수]
-1. 증거 구분:
-   - FACT: 공식 크레딧, 발매 정보, 녹음 스튜디오 등 제공된 자료에서 직접 확인된 사실.
-   - INFERRED: 음악 이론, 시대적 장르 관행, 프로듀서 성향에 근거한 타당한 AI 추정/해석.
-   - UNVERIFIED: 실제 멀티트랙 스템 확인 없이는 단정할 수 없거나 자료가 없는 항목 (날조 금지).
-2. 출처 명시: 확인된 사실(FACT)에는 반드시 출처를 표기하십시오.
-3. 대표 사운드: 곡의 정체성을 대표하는 사운드 1~2개(예: 퍼즈 기타, 신스 리프, 신스 베이스 등)를 상세히 분리 식별하십시오.
-4. 출력 형식: 반드시 유효한 JSON 형식으로만 응답해야 합니다. 마크다운 백틱 없이 순수 JSON만 반환하십시오.
+[작성 원칙]
+1. 모든 항목을 빈칸 없이 채운다. 확실하지 않은 값도 음악적으로 가장 타당한 AI 추정으로 적는다.
+2. 각 항목의 status 는 항상 "estimated" 로 적는다. 자료에서 직접 확인된 사실(예: 발매일, 공식 크레딧)만 "fact" 로 적는다.
+3. 각 항목 confidence 에는 확신 정도를 "높음", "중간", "낮음" 중 하나로 적는다.
+4. 대표 사운드: 곡의 정체성을 대표하는 사운드 1~2개(예: 퍼즈 기타, 신스 리프, 신스 베이스 등)를 상세히 분리 식별하고 key_sounds 에 담는다.
+5. 출력 형식: 반드시 유효한 JSON 형식으로만 응답한다. 마크다운 백틱 없이 순수 JSON만 반환한다.
 """
 
 def generate_analysis_prompt(ctx: TrackContext) -> str:
+    """곡 이름과 아티스트만으로 한 번에 분석을 요청한다. 수집 자료는 있으면 참고용으로만 붙인다."""
     facts_str = "\n".join([f"- [{f.category}] {f.field}: {f.value} (출처: {f.source_name})" for f in ctx.facts])
     snippets_str = "\n\n".join(ctx.article_snippets[:3])
 
@@ -77,11 +79,11 @@ def generate_analysis_prompt(ctx: TrackContext) -> str:
 - 발매일: {ctx.release_date or '미상'}
 - 장르: {', '.join(ctx.genres) if ctx.genres else '미상'}
 
-[확인된 팩트 데이터]
-{facts_str if facts_str else '(확인된 공식 데이터 없음)'}
+[참고 자료(있는 경우만)]
+{facts_str if facts_str else '(없음)'}
 
-[관련 기사 및 녹음 발췌본]
-{snippets_str if snippets_str else '(상세 발췌문 없음)'}
+[참고 발췌문(있는 경우만)]
+{snippets_str if snippets_str else '(없음)'}
 """
 
 class MusicAnalyzer:
@@ -212,94 +214,30 @@ class MusicAnalyzer:
             pass
         return None
 
-    def _generate_rule_based_fallback(self, ctx: TrackContext) -> Dict[str, Any]:
-        """API 키가 없거나 외부 통신이 불가할 때 동작하는 팩트 기반 폴백.
-
-        원칙 6: 수집된 팩트(스튜디오, 프로듀서, 녹음 시기)와 자료의 악기 언급만 채운다.
-        장르 이름으로 키, BPM, 코드 진행, 장비 등 음악 값을 추정해 넣지 않는다.
-        근거가 없는 항목은 content 를 비우고 status 를 UNVERIFIED 로 둔다.
-        """
-        key_sounds_found, key_sound_notes = extract_key_sounds(ctx)
-        studio_fact = next((f.value for f in ctx.facts if f.field == "Studio"), None)
-        producer_fact = next((f.value for f in ctx.facts if f.field == "Producer"), None)
-        recorded_fact = next((f.value for f in ctx.facts if f.field == "Recorded"), None)
-        genre_str = ", ".join(ctx.genres) if ctx.genres else ""
-
-        def _unverified(detail: str = "수집 자료에서 확인되지 않음") -> Dict[str, Any]:
-            return {"status": "UNVERIFIED", "content": "", "source": None, "confidence": "0%", "details": detail}
-
-        return {
-            "track_title": ctx.official_title,
-            "artist": ctx.official_artist,
-            "release_year": ctx.release_date or "",
-            "genre": genre_str,
-            "harmony": {
-                "key": _unverified(),
-                "progression": _unverified(),
-                "characteristics": _unverified(),
-            },
-            "rhythm": {
-                "bpm": _unverified(),
-                "time_signature": _unverified(),
-                "groove_style": _unverified(),
-            },
-            "instruments": {
-                "primary_instruments": _unverified(),
-                "layering": _unverified(),
-                "vocal_style": _unverified(),
-            },
-            "sound": {
-                "tonal_balance": _unverified(),
-                "saturation_distortion": _unverified(),
-                "spatial_reverb_delay": _unverified(),
-            },
-            "production": {
-                "mix_balance": _unverified(),
-                "producer_engineer": {
-                    "status": "FACT" if producer_fact else "UNVERIFIED",
-                    "content": producer_fact or "공식 크레딧 프로듀서 확인 불가",
-                    "source": "Wikipedia / Liner Notes" if producer_fact else None,
-                    "confidence": "100%" if producer_fact else "40%",
-                    "details": f"공식 앨범 제작 프로듀서: {producer_fact}" if producer_fact else "공식 데이터베이스 미확인"
-                },
-                "recording_gear_studio": {
-                    "status": "FACT" if studio_fact else "UNVERIFIED",
-                    "content": f"{studio_fact} (녹음 시기: {recorded_fact})" if studio_fact else "공식 확인된 스튜디오 없음",
-                    "source": "Wikipedia" if studio_fact else None,
-                    "confidence": "100%" if studio_fact else "40%",
-                    "details": f"녹음 장소 및 일정 공식 확인: {studio_fact}" if studio_fact else "스튜디오 미확인"
-                }
-            },
-            # 대표 사운드는 수집 자료의 악기 언급에서만 만든다 (계획 6.2)
-            "key_sounds": key_sounds_found,
-            "key_sound_notes": key_sound_notes,
-        }
-
     def analyze(self, ctx: TrackContext) -> MusicAnalysisResult:
+        """AI 한 번 호출로 모든 분석 항목을 채운다. 자료 수집 결과는 참고용이다.
+        API 키가 없거나 AI 호출이 실패하면 AnalysisError 를 던진다 (빈 결과를 만들지 않는다)."""
+        if not self.api_key:
+            raise AnalysisError("AI API 키가 없습니다.")
         prompt = generate_analysis_prompt(ctx)
-        raw_json = None
 
-        if self.api_key:
-            if self.provider == "gemini":
-                raw_json = self._call_gemini(prompt)
-            elif self.provider == "openai":
-                raw_json = self._call_openai(prompt)
-            elif self.provider == "pickle":
-                raw_json = self._call_pickle(prompt)
-            elif self.provider == "anthropic":
-                raw_json = self._call_anthropic(prompt)
+        if self.provider == "gemini":
+            raw_json = self._call_gemini(prompt)
+        elif self.provider == "openai":
+            raw_json = self._call_openai(prompt)
+        elif self.provider == "pickle":
+            raw_json = self._call_pickle(prompt)
+        elif self.provider == "anthropic":
+            raw_json = self._call_anthropic(prompt)
+        else:
+            raise AnalysisError(f"지원하지 않는 AI 제공자입니다: {self.provider}")
 
-        if raw_json:
-            try:
-                return self._build_result(raw_json, ctx, self.provider)
-            except Exception as e:
-                # LLM 응답이 스키마와 맞지 않으면 500 대신 규칙 기반 결과로 대체한다
-                logger.warning(
-                    "LLM 응답 스키마 불일치, 규칙 기반 결과로 대체합니다 (provider=%s): %s",
-                    self.provider, type(e).__name__,
-                )
-
-        return self._build_result(self._generate_rule_based_fallback(ctx), ctx, "fact_heuristic_engine")
+        if not raw_json:
+            raise AnalysisError("AI 응답을 받지 못했습니다. 키나 제공자를 확인하고 다시 시도해 주세요.")
+        try:
+            return self._build_result(raw_json, ctx, self.provider)
+        except Exception as e:
+            raise AnalysisError(f"AI 응답 형식이 올바르지 않습니다 ({type(e).__name__}).") from e
 
     @staticmethod
     def _fill_from_facts(raw_json: Dict[str, Any], ctx: TrackContext) -> Dict[str, Any]:
@@ -353,5 +291,6 @@ class MusicAnalyzer:
                 for f in ctx.facts
             ],
             analyzer_provider=provider,
-            analyzed_at=now_str
+            analyzed_at=now_str,
+            cover_url=ctx.cover_url,
         )

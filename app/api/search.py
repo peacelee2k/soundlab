@@ -3,7 +3,7 @@ from fastapi import APIRouter, Cookie, HTTPException
 from pydantic import BaseModel
 from typing import Optional
 from app.core.collector import MusicDataCollector, ExternalServiceError
-from app.core.analyzer import MusicAnalyzer
+from app.core.analyzer import MusicAnalyzer, AnalysisError
 from app.core.analysis_schema import to_v2
 from app.v2 import store as v2_store
 
@@ -42,12 +42,24 @@ def _validate_ai_choice(req: SearchRequest, sc_v2_session: Optional[str]) -> Opt
             raise HTTPException(status_code=400, detail="API 키 형식이 올바르지 않습니다.")
         return api_key  # provider 는 호출부에서 사용
 
-    # 서버 키 사용: 로그인 필요
+    # 서버 키는 로컬 실행(유료 버전)에서만 쓴다. 공개 배포에서는 사용자 키만 가능하다.
+    from app.readonly import server_key_allowed
+    if not server_key_allowed():
+        raise HTTPException(status_code=403, detail="공개 데모에서는 서버 AI 키를 쓸 수 없습니다. 내 API 키를 입력해 주세요.")
     if v2_store.user_from_token(sc_v2_session) is None:
         raise HTTPException(status_code=401, detail="서버 AI 키를 쓰려면 로그인이 필요합니다. 내 API 키를 입력하거나 로그인해 주세요.")
     if provider is not None and provider not in SUPPORTED_PROVIDERS:
         raise HTTPException(status_code=400, detail="지원하지 않는 AI 제공자입니다.")
     return None
+
+
+def _bare_context(title: str, artist: str):
+    from app.core.collector import TrackContext
+    return TrackContext(
+        query_title=title, query_artist=artist,
+        official_title=title, official_artist=artist,
+        release_date=None, genres=[], facts=[], article_snippets=[], sources=[],
+    )
 
 
 @router.post("")
@@ -59,31 +71,11 @@ def search_and_analyze(req: SearchRequest, sc_v2_session: Optional[str] = Cookie
     user_key = _validate_ai_choice(req, sc_v2_session)
     provider = (req.provider or "").strip().lower() or None
 
+    # 자료 수집은 참고용이다. 실패해도 곡 이름과 아티스트만으로 AI가 분석한다.
     try:
-        # 1. 팩트 데이터 직수집 (MusicBrainz & Wikipedia)
         ctx = collector.collect(req.title.strip(), req.artist.strip())
-    except ExternalServiceError:
-        # 외부 데이터 서버에 연결하지 못함 (네트워크 단절, 타임아웃 등)
-        raise HTTPException(
-            status_code=503,
-            detail="인터넷 연결을 확인해 주세요. 음악 정보 서버(MusicBrainz, Wikipedia)에 연결할 수 없습니다."
-        )
     except Exception:
-        raise HTTPException(status_code=500, detail="곡 정보를 수집하는 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.")
-
-    # 곡을 찾지 못한 경우 (공식 DB와 위키 모두 결과 없음)
-    if not ctx.facts and not ctx.article_snippets and not ctx.sources:
-        raise HTTPException(
-            status_code=404,
-            detail="해당 곡 정보를 찾지 못했습니다. 곡명과 아티스트 철자를 확인하거나 영문 표기로 다시 입력해 주세요."
-        )
-
-    # 읽기 전용 모드: 서버 키 경로 차단
-    try:
-        from app.readonly import require_user_key_in_readonly
-        require_user_key_in_readonly(has_user_key=bool(user_key))
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
+        ctx = _bare_context(req.title.strip(), req.artist.strip())
 
     # 서버 키 사용: 로그인 사용자별 일일 한도 차감. 바깥 try 밖에서 해야 429가 500으로 바뀌지 않는다.
     if not user_key:
@@ -106,6 +98,8 @@ def search_and_analyze(req: SearchRequest, sc_v2_session: Optional[str] = Cookie
             "status": "success",
             "data": to_v2(result.model_dump())
         }
+    except AnalysisError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception:
         logger.exception("곡 분석 중 예외 발생 (provider=%s, user_key=%s)", provider, bool(user_key))
         raise HTTPException(status_code=500, detail="곡 분석 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.")

@@ -8,6 +8,7 @@ dependencies = [
     "pydantic==2.14.3",
     "openpyxl==3.1.5",
     "requests==2.34.2",
+    "pg8000==1.31.8",
 ]
 
 [tool.vercel]

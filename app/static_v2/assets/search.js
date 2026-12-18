@@ -35,10 +35,14 @@
   }
 
   function render(data) {
-    var head = '<div class="card" style="margin-bottom:16px"><h4 style="font-size:18px">' +
-      esc(data.track_title) + ' <span style="color:#6b6572;font-weight:600">· ' + esc(data.artist) + '</span></h4>' +
+    var cover = data.cover_url
+      ? '<img class="cover" src="' + esc(data.cover_url) + '" alt="앨범 이미지" loading="lazy" onerror="this.remove()">'
+      : '<div class="cover placeholder" aria-hidden="true">♪</div>';
+    var head = '<div class="card head-card" style="margin-bottom:16px">' + cover +
+      '<div><h4 style="font-size:18px;margin:0">' + esc(data.track_title) +
+      ' <span style="color:#6b6572;font-weight:600">· ' + esc(data.artist) + '</span></h4>' +
       '<div class="cite">' + esc(data.release_year || '') + ' ' + esc(data.genre || '') +
-      ' · 분석 엔진: ' + esc(data.analyzer_provider) + '</div></div>';
+      ' · 분석 엔진: ' + esc(data.analyzer_provider) + '</div></div></div>';
     var body = (data.sections || []).map(section).join('');
     // 공식 크레딧 (raw_facts_collected): 있으면 출처와 함께, 없으면 추정 기반임을 밝힌다
     var facts = data.raw_facts_collected || [];

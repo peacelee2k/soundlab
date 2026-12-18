@@ -17,14 +17,14 @@ BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(
     title="SoundLab MVP",
-    description="���� ���� �м� �� ���� ��� ���� ���� ����",
+    description="소리 분석 및 사운드 재현 가이드 생성 서비스",
     version="0.4.0"
 )
 
 
 @app.middleware("http")
 async def readonly_guard(request, call_next):
-    # 읽기 전용 데모 모드: 쓰기, 세션, 저장 경로를 한 곳에서 막는다.
+    # DB를 쓸 수 없는 읽기 전용 환경(SOUNDCRAFT_READONLY)에서만 쓰기, 세션, 저장 경로를 막는다.
     if settings.READONLY:
         blocked = readonly_guard_response(request.method, request.url.path)
         if blocked is not None:

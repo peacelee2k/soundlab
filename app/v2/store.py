@@ -82,31 +82,22 @@ def consume_server_ai(user_id: int, kind: str) -> None:
     """서버 키 AI 호출 1회를 기록한다. 한도를 넘으면 DailyLimitExceeded.
     날짜는 UTC 기준. 확인과 증가를 한 트랜잭션에서 처리해 동시 요청에도 상한을 넘지 않는다."""
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    conn = sqlite3.connect(str(get_db_path()), isolation_level=None)  # 수동 트랜잭션
-    conn.row_factory = sqlite3.Row
-    try:
-        conn.execute("BEGIN IMMEDIATE")
+    # get_connection 은 한 트랜잭션으로 묶여 있고, 예외 시 rollback 된다.
+    # 확인과 증가를 같은 트랜잭션에서 하므로 동시 요청에도 상한을 넘지 않는다.
+    # (SQLite 는 쓰기 잠금으로, Postgres 는 행 잠금 + ON CONFLICT 로 직렬화된다.)
+    with get_connection() as conn:
         row = conn.execute(
             "SELECT count FROM v2_server_ai_usage WHERE user_id=? AND usage_date=? AND kind=?",
             (user_id, today, kind),
         ).fetchone()
         used = row["count"] if row else 0
         if used >= SERVER_AI_DAILY_LIMIT:
-            conn.execute("ROLLBACK")
             raise DailyLimitExceeded(kind)
         conn.execute(
             "INSERT INTO v2_server_ai_usage (user_id, usage_date, kind, count) VALUES (?,?,?,1) "
-            "ON CONFLICT(user_id, usage_date, kind) DO UPDATE SET count = count + 1",
+            "ON CONFLICT(user_id, usage_date, kind) DO UPDATE SET count = v2_server_ai_usage.count + 1",
             (user_id, today, kind),
         )
-        conn.execute("COMMIT")
-    except DailyLimitExceeded:
-        raise
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
-    finally:
-        conn.close()
 
 
 def consume_server_ai_for_token(token: Optional[str], kind: str) -> None:
@@ -157,7 +148,8 @@ _schema_ready: set = set()
 @contextmanager
 def get_connection() -> Iterator[sqlite3.Connection]:
     """DB 경로가 바뀌어도(테스트 등) v2 스키마가 있도록 경로별로 한 번 보장한 뒤 연결한다."""
-    key = str(get_db_path())
+    from app.db import pg_adapter
+    key = "postgres" if pg_adapter.backend() == "postgres" else str(get_db_path())
     if key not in _schema_ready:
         init_v2_schema()
         _schema_ready.add(key)

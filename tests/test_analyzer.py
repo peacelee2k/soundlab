@@ -50,44 +50,63 @@ BILLIE_JEAN = _fixture_ctx(
 )
 
 
+def _full_ai_json(title, artist):
+    """AI가 모든 항목을 채워 돌려준 응답 (mock). 실제 호출은 하지 않는다."""
+    dim = {"status": "estimated", "content": "추정값", "details": "", "confidence": "중간"}
+    return {
+        "track_title": title, "artist": artist, "release_year": "1991", "genre": "Rock",
+        "harmony": {"key": dim, "progression": dim, "characteristics": dim},
+        "rhythm": {"bpm": dim, "time_signature": dim, "groove_style": dim},
+        "instruments": {"primary_instruments": dim, "layering": dim, "vocal_style": dim},
+        "sound": {"tonal_balance": dim, "saturation_distortion": dim, "spatial_reverb_delay": dim},
+        "production": {
+            "mix_balance": dim,
+            "producer_engineer": {"status": "fact", "content": "Butch Vig", "confidence": "높음"},
+            "recording_gear_studio": dim,
+        },
+        "key_sounds": [],
+        "key_sound_notes": [],
+    }
+
+
 class TestMusicAnalysisEngine(unittest.TestCase):
-    def setUp(self):
-        # 유료 LLM 호출 차단: 키를 None 으로 고정해 규칙 기반 폴백만 사용한다.
-        self.analyzer = MusicAnalyzer(api_key="")
-        self.analyzer.api_key = None
+    def _analyze_with_ai(self, ctx):
+        analyzer = MusicAnalyzer(api_key="test-key-for-mock", provider="pickle")
+        with mock.patch.object(MusicAnalyzer, "_call_pickle",
+                               return_value=_full_ai_json(ctx.official_title, ctx.official_artist)):
+            return analyzer.analyze(ctx)
 
-    def test_nirvana_fixture_analysis(self):
-        ctx = SMELLS_LIKE
-        self.assertTrue(len(ctx.facts) > 0)
+    def test_no_key_raises_instead_of_empty_result(self):
+        """키가 없으면 빈 결과를 만들지 않고 AnalysisError 를 던진다."""
+        from app.core.analyzer import AnalysisError
+        analyzer = MusicAnalyzer(api_key="")
+        analyzer.api_key = None
+        with self.assertRaises(AnalysisError):
+            analyzer.analyze(SMELLS_LIKE)
 
-        result = self.analyzer.analyze(ctx)
+    def test_ai_fills_every_item_as_estimate(self):
+        """AI 한 번 호출로 모든 항목이 채워지고, 추정 항목은 INFERRED 로 표시된다."""
+        result = self._analyze_with_ai(SMELLS_LIKE)
         self.assertIsInstance(result, MusicAnalysisResult)
-        self.assertEqual(result.track_title, "Smells Like Teen Spirit")
-
-        # 팩트와 추정 분리 검증
+        self.assertEqual(result.harmony.key.content, "추정값")
+        self.assertEqual(result.harmony.key.status, EvidenceStatus.INFERRED)
+        self.assertEqual(result.rhythm.bpm.status, EvidenceStatus.INFERRED)
         self.assertEqual(result.production.producer_engineer.status, EvidenceStatus.FACT)
-        self.assertIn("Butch Vig", result.production.producer_engineer.content)
-        # 장르 이름으로 키를 추정하지 않는다 (원칙 6): 근거가 없으면 UNVERIFIED 이고 값은 비어 있다
-        self.assertEqual(result.harmony.key.status, EvidenceStatus.UNVERIFIED)
-        self.assertEqual(result.harmony.key.content, "")
-        # 대표 사운드는 자료 근거가 있을 때만 생긴다 (장르 템플릿 사용 안 함, 계획 6.2)
-        if not result.key_sounds:
-            self.assertTrue(result.key_sound_notes)
-        for ks in result.key_sounds:
-            self.assertEqual(ks.evidence_level, "source_text")
 
-    def test_take_on_me_fixture_analysis(self):
-        result = self.analyzer.analyze(TAKE_ON_ME)
-        # 자료에 악기 언급이 있을 때만 사운드가 생기므로, 있으면 근거 표시가 붙어야 한다
-        for ks in result.key_sounds:
-            self.assertEqual(ks.evidence_level, "source_text")
-            self.assertTrue(ks.evidence_source)
+    def test_collected_fact_still_used_when_ai_leaves_blank(self):
+        """AI가 비워 둔 항목은 수집 원문 값으로 채운다 (추측 아님)."""
+        analyzer = MusicAnalyzer(api_key="test-key-for-mock", provider="pickle")
+        raw = _full_ai_json(SMELLS_LIKE.official_title, SMELLS_LIKE.official_artist)
+        raw["production"]["recording_gear_studio"] = {"status": "", "content": ""}
+        with mock.patch.object(MusicAnalyzer, "_call_pickle", return_value=raw):
+            result = analyzer.analyze(SMELLS_LIKE)
+        self.assertIn("Sound City", result.production.recording_gear_studio.content)
 
-    def test_billie_jean_fixture_analysis(self):
-        result = self.analyzer.analyze(BILLIE_JEAN)
-        for ks in result.key_sounds:
-            self.assertEqual(ks.evidence_level, "source_text")
-            self.assertTrue(ks.evidence_source)
+    def test_take_on_me_and_billie_jean_fixtures(self):
+        for ctx in (TAKE_ON_ME, BILLIE_JEAN):
+            result = self._analyze_with_ai(ctx)
+            self.assertEqual(result.track_title, ctx.official_title)
+            self.assertEqual(result.rhythm.bpm.content, "추정값")
 
     def test_collector_path_uses_fixture_not_network(self):
         """collect() 경로가 네트워크 없이 고정 응답으로 TrackContext 를 만드는지 확인."""

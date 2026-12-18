@@ -23,6 +23,20 @@ from app.db.database import init_db  # noqa: E402
 from app.main import app  # noqa: E402
 
 
+def _ai_json():
+    """AI 가 모든 항목을 채운 응답 (mock). 실제 호출은 하지 않는다."""
+    dim = {"status": "estimated", "content": "추정값", "details": "", "confidence": "중간"}
+    return {
+        "track_title": "Song", "artist": "Artist", "release_year": "2000", "genre": "Rock",
+        "harmony": {"key": dim, "progression": dim, "characteristics": dim},
+        "rhythm": {"bpm": dim, "time_signature": dim, "groove_style": dim},
+        "instruments": {"primary_instruments": dim, "layering": dim, "vocal_style": dim},
+        "sound": {"tonal_balance": dim, "saturation_distortion": dim, "spatial_reverb_delay": dim},
+        "production": {"mix_balance": dim, "producer_engineer": dim, "recording_gear_studio": dim},
+        "key_sounds": [], "key_sound_notes": [],
+    }
+
+
 def _ctx():
     return TrackContext(
         query_title="Song", query_artist="Artist", official_title="Song", official_artist="Artist",
@@ -41,7 +55,7 @@ class SearchKeyPolicyTest(unittest.TestCase):
         self.collect = mock.patch.object(MusicDataCollector, "collect", lambda self, t, a: _ctx())
         self.collect.start()
         self.addCleanup(self.collect.stop)
-        self.llm = mock.patch.object(MusicAnalyzer, "_call_gemini", return_value=None)
+        self.llm = mock.patch.object(MusicAnalyzer, "_call_gemini", return_value=_ai_json())
         self.llm.start()
         self.addCleanup(self.llm.stop)
 
@@ -55,9 +69,10 @@ class SearchKeyPolicyTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text)
 
     def test_user_key_is_used_for_that_request(self):
-        with mock.patch.object(MusicAnalyzer, "_call_gemini", return_value=None) as call:
-            TestClient(app).post("/api/search", json=self._body(provider="gemini", api_key="user-key-12345"))
+        with mock.patch.object(MusicAnalyzer, "_call_gemini", return_value=_ai_json()) as call:
+            r = TestClient(app).post("/api/search", json=self._body(provider="gemini", api_key="user-key-12345"))
         self.assertTrue(call.called)
+        self.assertEqual(r.status_code, 200, r.text)
 
     def test_user_key_is_not_stored(self):
         """사용자 키가 DB 나 설정 객체에 남지 않는다."""
