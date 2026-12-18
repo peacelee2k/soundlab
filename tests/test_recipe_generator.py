@@ -169,7 +169,7 @@ class ProviderRequestTest(unittest.TestCase):
             r = RecipeGenerator(provider="gemini", api_key="k").generate("ableton", "퍼즈")
         self.assertEqual(r.status, "ready")
         self.assertIn("generativelanguage.googleapis.com", post.call_args[0][0])
-        self.assertEqual(post.call_args.kwargs["timeout"], 25.0)
+        self.assertEqual(post.call_args.kwargs["timeout"], 90.0)
 
     def test_openai_success(self):
         body = {"choices": [{"message": {"content": _ok_json(GOOD_ABLETON)}}]}

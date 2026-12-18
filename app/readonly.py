@@ -54,18 +54,11 @@ def _matches(method: str, path: str, table_exact, table_prefix) -> bool:
     return False
 
 
-# Postgres(Neon) 백엔드에는 장비 테이블(gear_*)이 없다. 공개 배포에서도 장비 경로는 막는다.
-_GEAR_PREFIX = ("*", "/api/gears")
-
-
 def _db_path_blocked(method: str, path: str) -> bool:
     from app.config import settings
-    from app.db import pg_adapter
 
     if settings.READONLY:
         return _matches(method, path, _DB_BLOCKED_EXACT, _DB_BLOCKED_PREFIXES)
-    if pg_adapter.backend() == "postgres":
-        return _matches(method, path, (), (_GEAR_PREFIX,))
     return False
 
 

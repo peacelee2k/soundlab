@@ -116,7 +116,7 @@
     if (name.length < 2) { showMsg('장비 이름을 2자 이상 입력해 주세요.', 'err'); return; }
     rBtn.disabled = true;
     rStatus.hidden = false;
-    rStatus.textContent = 'AI가 장비를 조사하는 중입니다. 30초 정도 걸릴 수 있습니다...';
+    rStatus.textContent = 'AI가 장비를 조사하는 중입니다. 최대 1분 정도 걸릴 수 있습니다...';
     draft = null;
     draftCard.hidden = true;
     showMsg('');

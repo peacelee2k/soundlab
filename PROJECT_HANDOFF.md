@@ -1,17 +1,25 @@
 # SoundLab 프로젝트 인수인계 문서 (PROJECT_HANDOFF.md)
 
-> **최종 갱신일:** 2026-12-18
+> **최종 갱신일:** 2026-12-18 (Vercel + Neon Postgres 공개 배포 반영)
 > **프로젝트 루트:** `C:\Antigravity\261113`
-> **공개 저장소:** https://github.com/peacelee2k/soundcraft (main)
-> **현재 상태:** 0~7단계 구현 완료. 장비 등록 화면, 사용자 API 키 입력(검색·장비·스튜디오), 예시 결과 화면(`sample.html`) 추가. 이름을 SoundLab으로 변경. 자동 테스트 243개 통과.
-> **최근 커밋:** `4091d22` (사용자 키 입력, 예시 화면, SoundLab 이름 변경). 이전 `0c0cebe`(장비 등록 화면, README).
+> **공개 저장소:** https://github.com/peacelee2k/soundlab (main)
+> **공개 데모 주소:** https://soundlab-tau.vercel.app
+> **현재 상태:** Vercel + Neon(Postgres) 공개 배포 완료. 가입/로그인, 곡 분석(단일 AI 호출 + JSON 스키마 정제), 대표 사운드→스튜디오 AI 추천 연동, 라이브러리/엑셀, 내 장비 등록(`gear_*` Postgres 이관)까지 동작.
 > **재작업 요청 프롬프트:** `"PROJECT_HANDOFF.md 읽고 이어서 진행해줘"`
 
 ---
 
 ## 0. 2026-12-18 최신 변경 요약 (이 절을 먼저 확인)
 
-- **이름:** SoundCraft → **SoundLab**. 화면, 제목, CLI, User-Agent, README에 반영. 내부 식별자(`soundcraft.db`, `SOUNDCRAFT_DB_PATH`, `SOUNDCRAFT_PORT`, 저장소 이름)는 기존 데이터와 연결을 위해 그대로 둠.
+- **Vercel + Neon(Postgres) 공개 배포 (`SOUNDCRAFT_PUBLIC=1`, `SOUNDCRAFT_DB_BACKEND=postgres`):**
+  - `app/db/pg_adapter.py` (`pg8000`) 및 `insert_id()`(`RETURNING id`)로 가입/로그인, 분석 저장, 라이브러리, 내 장비(`gear_profiles`/`gear_modules`/`gear_params`/`gear_sources`) 모두 Neon Postgres에서 동작.
+  - 서버 AI 키 호출만 차단하고, 사용자 본인 키(Gemini, OpenAI, Anthropic, 피클)로 검색·AI 추천·장비 조사 지원.
+  - `vercel.json`에 `maxDuration: 120` 설정.
+- **AI 호출 안정화 및 스튜디오 연동:**
+  - `app/core/analyzer.py`: 시스템 프롬프트에 명시적 JSON 스키마 추가, `_text()`/`_section()`/`_sanitize_key_sounds()`/`_sanitize_notes()`로 느슨한 Gemini JSON 응답의 `ValidationError` 방지, Gemini 타임아웃 90초.
+  - `app/core/recipe_generator.py` 및 `app/core/gear_research.py`: 기본 타임아웃 90초로 통일.
+  - `app/static_v2/assets/studio.js`, `ai_recipe.js`: 검색 결과 대표 사운드의 `이 사운드 스튜디오에서 구현` 클릭 시, 고정 템플릿이 없는 AI 생성 `sound_id`도 404 에러 대신 안내 문구와 함께 하단 AI 추천 시작값 설명칸에 자동 채움.
+- **이름:** SoundCraft → **SoundLab**. 화면, 제목, CLI, User-Agent, README에 반영. 내부 식별자(`soundcraft.db`, `SOUNDCRAFT_DB_PATH`, `SOUNDCRAFT_PORT`)는 기존 데이터와 연결을 위해 그대로 둠.
 - **장비 등록 화면** (`app/static_v2/gears.html`, `assets/gears.js`): 조사 → 초안 확인 → 체크 후 저장 → 목록 → 삭제.
 - **사용자 API 키 입력:** 음악 검색, 내 장비, 사운드 스튜디오(AI 추천)에서 제공자와 키를 입력해 요청할 수 있음. 키는 요청 본문에만 쓰이고 저장되지 않으며, 요청 후 입력칸을 비움.
   - `POST /api/v2/recipe/generate`: 사용자 키가 있으면 비로그인 허용. 키 없으면 로그인 필요, 서버 기본 제공자만 사용.

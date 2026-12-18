@@ -29,7 +29,7 @@ def _migrate_owner_columns(conn: sqlite3.Connection) -> None:
 
 
 def _init_postgres() -> None:
-    """Postgres(Neon) 스키마 생성 (idempotent). 장비 테이블(gear_*)은 공개 데모 범위 밖이라 만들지 않는다."""
+    """Postgres(Neon) 스키마 생성 및 시드 장비 등록 (idempotent)."""
     from app.db import pg_adapter
 
     with pg_adapter.connect() as conn:
@@ -37,6 +37,7 @@ def _init_postgres() -> None:
         # 기존 SQLite 마이그레이션과 같은 효과: tracks.owner_user_id 추가 (이미 있으면 무시)
         conn.execute("ALTER TABLE tracks ADD COLUMN IF NOT EXISTS owner_user_id INTEGER")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_owner ON tracks (owner_user_id)")
+    _seed_gear_profiles()
 
 
 def init_db() -> None:

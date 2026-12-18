@@ -9,7 +9,7 @@ import json
 from datetime import datetime
 from typing import Any, Dict, Optional
 
-from app.db.database import get_connection
+from app.db.database import get_connection, insert_id
 
 SEED_SOURCE = "seed_verified"
 SEED_EVIDENCE = {"spec": "seed_spec", "recipe": "seed_recipe", "estimated": "estimated"}
@@ -33,18 +33,18 @@ def seed_gears(whitelist: Dict[str, Dict[str, Dict[str, Any]]], labels: Dict[str
             ).fetchone()
             if exists:
                 continue
-            cur = conn.execute(
+            profile_id = insert_id(
+                conn,
                 "INSERT INTO gear_profiles (owner_user_id, gear_key, label, vendor, model, version, kind, source, created_at, updated_at) "
                 "VALUES (NULL, ?, ?, '', '', '', 'seed', ?, ?, ?)",
                 (gear_key, labels.get(gear_key, gear_key), SEED_SOURCE, now, now),
             )
-            profile_id = cur.lastrowid
             for pos, (mname, mod) in enumerate(modules.items()):
-                mcur = conn.execute(
+                module_id = insert_id(
+                    conn,
                     "INSERT INTO gear_modules (profile_id, name, type_label, position) VALUES (?, ?, ?, ?)",
                     (profile_id, mname, mod.get("type", ""), pos),
                 )
-                module_id = mcur.lastrowid
                 for pname, rule in mod["params"].items():
                     conn.execute(
                         "INSERT INTO gear_params (module_id, name, unit, min_value, max_value, enum_json, evidence, evidence_url, evidence_note) "

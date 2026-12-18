@@ -131,7 +131,7 @@
     var desc = descEl.value.trim();
     if (!desc) { setMsg('사운드 설명을 입력해 주세요.', 'err'); return; }
     btn.disabled = true;
-    setMsg('AI가 추천 값을 만드는 중입니다. 최대 30초 정도 걸릴 수 있습니다...');
+    setMsg('AI가 추천 값을 만드는 중입니다. 최대 1분 정도 걸릴 수 있습니다...');
     out.innerHTML = '';
     var providerSel = document.getElementById('ai-provider');
     var keyInput = document.getElementById('ai-apikey');
@@ -167,9 +167,62 @@
     });
   }
 
+  function buildSoundDescription(analysis, soundId) {
+    if (!analysis || !Array.isArray(analysis.key_sounds)) return '';
+    var ks = null;
+    for (var i = 0; i < analysis.key_sounds.length; i++) {
+      if (analysis.key_sounds[i] && analysis.key_sounds[i].sound_id === soundId) {
+        ks = analysis.key_sounds[i];
+        break;
+      }
+    }
+    if (!ks) return '';
+    var parts = [];
+    if (analysis.track_title || analysis.artist) {
+      parts.push((analysis.track_title || '') + (analysis.artist ? ' - ' + analysis.artist : ''));
+    }
+    var head = ks.name || soundId;
+    if (ks.instrument_type && ks.instrument_type !== 'Unknown') head += ' (' + ks.instrument_type + ')';
+    parts.push('대표 사운드: ' + head);
+    if (ks.role_in_mix) parts.push('역할: ' + ks.role_in_mix);
+    if (ks.tonal_characteristics) parts.push('음색/질감: ' + ks.tonal_characteristics);
+    if (ks.playing_technique) parts.push('연주 기법: ' + ks.playing_technique);
+    if (Array.isArray(ks.effects_applied) && ks.effects_applied.length) {
+      parts.push('이펙트: ' + ks.effects_applied.join(', '));
+    }
+    return parts.join('. ').slice(0, 1000);
+  }
+
+  function prefillFromSoundParam() {
+    var soundId = '';
+    try { soundId = new URLSearchParams(location.search).get('sound') || ''; } catch (_) {}
+    if (!soundId || descEl.value.trim()) return;
+
+    function applyAnalysis(analysis) {
+      if (descEl.value.trim()) return;
+      var text = buildSoundDescription(analysis, soundId);
+      if (text) {
+        descEl.value = text;
+        updateCount();
+      }
+    }
+
+    var cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem('sc_v2_last_analysis') || 'null'); } catch (_) {}
+    if (cached) {
+      applyAnalysis(cached);
+      return;
+    }
+    fetch('/api/v2/analysis', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.analysis) applyAnalysis(d.analysis); })
+      .catch(function () {});
+  }
+
   descEl.addEventListener('input', updateCount);
   gearSel.addEventListener('change', syncGear);
   btn.addEventListener('click', generate);
+  prefillFromSoundParam();
   updateCount();
   syncGear();
 })();

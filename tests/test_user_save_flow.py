@@ -85,6 +85,40 @@ class UserSaveFlowTest(unittest.TestCase):
         listing = self.client.get("/api/library")
         self.assertEqual(listing.status_code, 200)
         self.assertTrue(listing.json()["tracks"])
+        xlsx = self.client.get("/api/library/export.xlsx")
+        self.assertEqual(xlsx.status_code, 200)
+        self.assertTrue(xlsx.content.startswith(b"PK"))
+
+    def test_gear_save_list_delete_uses_insert_id_and_not_blocked_on_postgres(self):
+        """장비 저장은 insert_id(Postgres RETURNING 호환)를 쓰며, Postgres 모드에서도 차단되지 않는다."""
+        from app.readonly import _db_path_blocked
+        with mock.patch.dict(os.environ, {"SOUNDCRAFT_DB_BACKEND": "postgres"}):
+            self.assertFalse(_db_path_blocked("POST", "/api/gears"))
+            self.assertFalse(_db_path_blocked("GET", "/api/gears"))
+            self.assertFalse(_db_path_blocked("DELETE", "/api/gears/boss_ds1"))
+
+        self._login("flow4@test.co")
+        payload = {
+            "gear_key": "boss_ds1_test",
+            "label": "Boss DS-1",
+            "vendor": "Boss",
+            "model": "DS-1",
+            "kind": "hardware",
+            "modules": [{
+                "name": "Distortion",
+                "type_label": "Pedal",
+                "params": [{
+                    "name": "Tone", "unit": "0~10", "min_value": 0, "max_value": 10,
+                    "evidence": "estimated", "evidence_note": "매뉴얼 기준 일반 노브 범위",
+                }],
+            }],
+        }
+        r = self.client.post("/api/gears", json=payload)
+        self.assertEqual(r.status_code, 200, r.text)
+        gears = self.client.get("/api/gears").json()["gears"]
+        self.assertTrue(any(g["gear_key"] == "boss_ds1_test" for g in gears))
+        d = self.client.delete("/api/gears/boss_ds1_test")
+        self.assertEqual(d.status_code, 200, d.text)
 
 
 if __name__ == "__main__":

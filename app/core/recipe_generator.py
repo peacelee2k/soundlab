@@ -211,7 +211,7 @@ def _api_key_for(provider: str) -> Optional[str]:
 class RecipeGenerator:
     """AI 추천 레시피를 만들고 화이트리스트로 검증한다."""
 
-    def __init__(self, provider: Optional[str] = None, api_key: Optional[str] = None, timeout: float = 25.0):
+    def __init__(self, provider: Optional[str] = None, api_key: Optional[str] = None, timeout: float = 90.0):
         self.provider = (provider or settings.DEFAULT_PROVIDER).lower()
         self.api_key = api_key if api_key is not None else _api_key_for(self.provider)
         self.timeout = timeout

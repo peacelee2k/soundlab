@@ -201,7 +201,7 @@ def _salvage_json(text: str) -> Optional[Dict[str, Any]]:
     return top
 
 
-def research_gear(name: str, provider: str, api_key: Optional[str], timeout: float = 60.0, fetch=None) -> Dict[str, Any]:
+def research_gear(name: str, provider: str, api_key: Optional[str], timeout: float = 90.0, fetch=None) -> Dict[str, Any]:
     """AI 로 장비를 조사해 저장 전 초안을 돌려준다. 저장하지 않는다."""
     if not name or not name.strip():
         raise GenerationError("empty_name", "장비 이름을 입력하십시오.")

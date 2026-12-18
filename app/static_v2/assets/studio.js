@@ -230,12 +230,27 @@
     return el ? el.value.trim() : '';
   }
 
+  function findKeySound(soundId) {
+    var analysis = lastAnalysis();
+    if (!analysis || !Array.isArray(analysis.key_sounds)) return null;
+    for (var i = 0; i < analysis.key_sounds.length; i++) {
+      if (analysis.key_sounds[i] && analysis.key_sounds[i].sound_id === soundId) {
+        return analysis.key_sounds[i];
+      }
+    }
+    return null;
+  }
+
   function load() {
     showMsg('레시피를 불러오는 중...');
     var getJSON = function (url) {
       return fetch(url, { credentials: 'same-origin' }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
-          if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+          if (!r.ok) {
+            var err = new Error(d.detail || ('HTTP ' + r.status));
+            err.status = r.status;
+            throw err;
+          }
           return d;
         });
       });
@@ -255,7 +270,7 @@
           edits = {};
           rangeMap = {};
           showMsg('이 사운드(' + (d.sound_name || soundId) + ')는 ' + gearSel.options[gearSel.selectedIndex].text +
-            ' 레시피 값이 아직 지정되지 않았습니다. 값이 정해지면 여기에 표시됩니다.');
+            ' 기본 템플릿이 아직 지정되지 않았습니다. 아래 "AI 추천 시작값" 패널에서 바로 추천값을 만들어 보세요.');
           renderChain(); renderSide(); updateSaveBar();
           return null;
         }
@@ -273,7 +288,20 @@
           updateSaveBar();
         });
       })
-      .catch(function (err) { showMsg('레시피를 불러오지 못했습니다: ' + err.message, 'err'); });
+      .catch(function (err) {
+        if (soundId && err.status === 404) {
+          var ks = findKeySound(soundId);
+          var label = (ks && ks.name) ? ks.name : soundId;
+          recipe = { signal_chain: [], sound_id: soundId, sound_name: label, unset: true };
+          baseline = JSON.parse(JSON.stringify(recipe));
+          edits = {};
+          rangeMap = {};
+          showMsg('이 사운드(' + label + ')는 기본 템플릿이 없습니다. 아래 "AI 추천 시작값" 패널에 사운드 설명을 채워 두었으니 바로 추천값을 생성해 보세요.');
+          renderChain(); renderSide(); updateSaveBar();
+          return;
+        }
+        showMsg('레시피를 불러오지 못했습니다: ' + err.message, 'err');
+      });
   }
 
   function currentSoundId() {

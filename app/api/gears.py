@@ -28,7 +28,7 @@ from app.v2 import store as v2_store
 from app.core.gear_research import research_gear
 from app.core.gear_whitelist import GEARS
 from app.core.recipe_generator import GenerationError
-from app.db.database import get_connection
+from app.db.database import get_connection, insert_id
 
 router = APIRouter(prefix="/api/gears", tags=["gears"])
 
@@ -113,15 +113,16 @@ def create_gear(req: GearIn, user: dict = Depends(require_library_user)):
         if dup:
             raise HTTPException(status_code=409, detail="같은 키의 장비가 이미 있습니다.")
 
-        cur = conn.execute(
+        profile_id = insert_id(
+            conn,
             "INSERT INTO gear_profiles (owner_user_id, gear_key, label, vendor, model, version, kind, source, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (user["id"], req.gear_key, req.label, req.vendor, req.model, req.version, req.kind,
              _source_label(req), now, now),
         )
-        profile_id = cur.lastrowid
         for pos, m in enumerate(req.modules):
-            mcur = conn.execute(
+            module_id = insert_id(
+                conn,
                 "INSERT INTO gear_modules (profile_id, name, type_label, position) VALUES (?, ?, ?, ?)",
                 (profile_id, m.name, m.type_label, pos),
             )
@@ -129,7 +130,7 @@ def create_gear(req: GearIn, user: dict = Depends(require_library_user)):
                 conn.execute(
                     "INSERT INTO gear_params (module_id, name, unit, min_value, max_value, enum_json, evidence, evidence_url, evidence_note) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (mcur.lastrowid, p.name, p.unit, p.min_value, p.max_value,
+                    (module_id, p.name, p.unit, p.min_value, p.max_value,
                      json.dumps(p.enum, ensure_ascii=False) if p.enum else None,
                      p.evidence, p.evidence_url, p.evidence_note),
                 )
