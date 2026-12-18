@@ -166,6 +166,10 @@ def _table(gear: str) -> Dict[str, Dict[str, Any]]:
 
     DB 장애로 검증이 멈추지 않도록 실패 시 WHITELIST 로 되돌아간다.
     """
+    from app.config import settings
+    if settings.READONLY:
+        # 읽기 전용 데모: DB를 열지 않는다. 정적 허용 목록만 쓴다.
+        return WHITELIST.get(gear, {})
     try:
         from app.db.gear_repo import to_whitelist
 

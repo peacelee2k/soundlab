@@ -163,6 +163,11 @@ def research(req: ResearchRequest, user: dict = Depends(require_library_user)):
         # 서버 키는 피클만 있다. 다른 제공자는 사용자가 자기 키를 직접 넣어야 한다 (유료 호출 주체 명확화).
         if provider != RESEARCH_PROVIDER:
             raise HTTPException(status_code=400, detail=f"{provider} 를 쓰려면 내 API 키를 입력해 주세요.")
+        try:
+            from app.readonly import require_user_key_in_readonly
+            require_user_key_in_readonly(has_user_key=False)
+        except PermissionError as e:
+            raise HTTPException(status_code=403, detail=str(e))
         key = settings.PICKLE_API_KEY
         if not key:
             raise HTTPException(status_code=503, detail="서버 AI 키가 설정되지 않았습니다. 내 API 키를 입력해 주세요.")

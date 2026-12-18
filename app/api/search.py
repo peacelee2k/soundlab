@@ -78,6 +78,13 @@ def search_and_analyze(req: SearchRequest, sc_v2_session: Optional[str] = Cookie
             detail="해당 곡 정보를 찾지 못했습니다. 곡명과 아티스트 철자를 확인하거나 영문 표기로 다시 입력해 주세요."
         )
 
+    # 읽기 전용 모드: 서버 키 경로 차단
+    try:
+        from app.readonly import require_user_key_in_readonly
+        require_user_key_in_readonly(has_user_key=bool(user_key))
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+
     # 서버 키 사용: 로그인 사용자별 일일 한도 차감. 바깥 try 밖에서 해야 429가 500으로 바뀌지 않는다.
     if not user_key:
         try:

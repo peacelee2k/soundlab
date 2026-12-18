@@ -158,6 +158,13 @@ def generate_recipe(body: RecipeGenerateIn, sc_v2_session: Optional[str] = Cooki
         result = RecipeGenerator(provider=provider, api_key=user_key).generate(body.gear, body.description, facts=None)
         return result.to_dict()
 
+    # 읽기 전용 모드: 서버 키 경로 차단 (사용자 키 경로는 위에서 이미 반환됨)
+    try:
+        from app.readonly import require_user_key_in_readonly
+        require_user_key_in_readonly(has_user_key=False)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+
     user = _require_user(sc_v2_session)
     # 서버 키는 기본 제공자(AI_PROVIDER)만 쓴다. 다른 제공자를 고르면 자기 키를 입력하도록 안내한다.
     if provider is not None and provider != settings.DEFAULT_PROVIDER.lower():

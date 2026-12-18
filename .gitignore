@@ -32,3 +32,5 @@ data/backup_*/
 tests/ai_recipe_preview*.html
 tests/ai_recipe_preview*.png
 tests/library_ui_screenshot.png
+.vercel
+.env*

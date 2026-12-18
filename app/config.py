@@ -26,6 +26,8 @@ class Settings:
     PROJECT_NAME: str = "SoundLab"
     BASE_DIR: Path = BASE_DIR
     DATA_DIR: Path = BASE_DIR / "data"
+    # 읽기 전용 데모 모드: 가입/로그인/저장/서버 키 AI 호출을 막고 DB에 쓰지 않는다 (Vercel 등 공개 데모용).
+    READONLY: bool = os.getenv("SOUNDCRAFT_READONLY", "0").strip().lower() in ("1", "true", "yes")
     
     # AI API Keys
     GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
@@ -41,4 +43,9 @@ class Settings:
     DEFAULT_PROVIDER: str = os.getenv("AI_PROVIDER", "gemini")
 
 settings = Settings()
-settings.DATA_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    settings.DATA_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    # 읽기 전용 파일 시스템(예: Vercel)에서는 폴더를 만들 수 없다. 읽기 전용 모드에서는 DB를 쓰지 않으므로 무시.
+    if not settings.READONLY:
+        raise

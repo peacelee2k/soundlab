@@ -243,6 +243,10 @@ def delete_session(token: Optional[str]) -> None:
 # ---------- 사이트 설정 ----------
 
 def get_site(which: str = "published") -> Dict[str, Any]:
+    from app.config import settings
+    if settings.READONLY:
+        # 읽기 전용 데모: DB를 열지 않고 기본 설정을 돌려준다.
+        return json.loads(json.dumps(DEFAULT_CONFIG, ensure_ascii=False))
     col = "published_json" if which == "published" else "draft_json"
     with get_connection() as conn:
         row = conn.execute(f"SELECT {col} AS blob FROM v2_site_config WHERE id = 1").fetchone()

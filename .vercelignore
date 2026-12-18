@@ -1,0 +1,14 @@
+data/
+.env
+*.env
+*.db
+*.sqlite3
+tests/
+docs/
+.playwright/
+test-results/
+__pycache__/
+.venv/
+venv/
+env/
+node_modules/
