@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundCraft 시제품 - 사운드 스튜디오</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="proto-banner">디자인 검토용 시제품입니다. 노브 값과 설정은 샘플이며 실제 장비 화면이 아닙니다.</div>
+<div class="shell no-panel">
+  <nav class="rail">
+    <div class="logo">SC</div>
+    <a class="item" href="index.html"><span class="ico">⌂</span>홈</a>
+    <a class="item" href="search.html"><span class="ico">⌕</span>AI 음악 검색</a>
+    <a class="item soon" href="#"><span class="ico">✧</span>AI 아이디어</a>
+    <a class="item soon" href="#"><span class="ico">▤</span>레퍼런스 리더</a>
+    <a class="item active" href="sound-studio.html"><span class="ico">◎</span>사운드 스튜디오</a>
+    <a class="item soon" href="#"><span class="ico">❖</span>내 레퍼런스</a>
+    <a class="item soon" href="#"><span class="ico">♫</span>작곡 프로젝트</a>
+    <a class="item soon" href="#"><span class="ico">⚙</span>내 스튜디오</a>
+    <div class="spacer"></div>
+    <a class="admin-link" href="admin.html">관리자</a>
+  </nav>
+
+  <main class="main">
+    <div class="main-inner">
+      <div class="sample-note">
+        <span class="badge sample">샘플</span>
+        <span>곡: Smells Like Teen Spirit (샘플) · 대표 사운드: 메인 디스토션 기타 (샘플)</span>
+      </div>
+
+      <div class="row" style="margin-bottom:18px">
+        <div>
+          <h1 class="page-title">사운드 스튜디오 <span class="en">Sound Studio</span></h1>
+          <p class="page-sub" style="margin:0">원곡 사운드를 내 장비 설정으로 구현합니다.</p>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn">피드백 튜닝</button>
+        <button class="btn primary">레시피 저장</button>
+      </div>
+
+      <div class="row" style="margin-bottom:16px">
+        <div class="tabs" data-tabs>
+          <button class="on" data-target="gr7">Guitar Rig 7 Player</button>
+          <button data-target="live">Ableton Live 12 Lite</button>
+          <button data-target="pc3">Kurzweil PC3</button>
+        </div>
+        <span class="spacer"></span>
+        <span class="cite">샘플 설정 · 장비 탭 전환 시 설정 유지 (설계)</span>
+      </div>
+
+      <div class="split-side">
+        <div class="stack">
+          <section class="card">
+            <h4>신호 체인 <span class="en">Signal Chain</span></h4>
+            <p class="cite" style="margin:0 0 10px">모듈을 클릭하면 오른쪽 패널에 설명이 표시됩니다.</p>
+            <div class="chain">
+              <div class="module" data-name="Noise Gate" data-purpose="하이게인 연주 시 잡음을 줄입니다." data-tip="임계값을 조금씩 올려 연주 중 노이즈가 남지 않는 지점을 찾으세요.">
+                <div class="mname">Noise Gate</div><div class="mdesc">잡음 차단 (샘플)</div>
+              </div>
+              <span class="arrow">→</span>
+              <div class="module sel" data-name="Skreamer" data-purpose="Jump 앰프 앞단을 강하게 밀어 두꺼운 질감을 만듭니다. (GEAR_SPECS 1.2)" data-tip="Drive를 높이면 배음이 늘어납니다. Tone으로 고음 거침을 조절하세요.">
+                <div class="mname">Skreamer</div><div class="mdesc">오버드라이브 (샘플)</div>
+              </div>
+              <span class="arrow">→</span>
+              <div class="module" data-name="Jump" data-purpose="Marshall JCM800 계열 헤드 모델. Gain과 Master로 음량과 질감을 나눕니다." data-tip="Gain을 올리면 거칠어지고 Master로 음량을 맞춥니다.">
+                <div class="mname">Jump</div><div class="mdesc">앰프 헤드 (샘플)</div>
+              </div>
+              <span class="arrow">→</span>
+              <div class="module" data-name="Matched Cabinet" data-purpose="4x12 캐비닛 IR. Air로 룸 앰비언스를 조절합니다." data-tip="Treble을 낮추면 거친 고음이 줄어듭니다.">
+                <div class="mname">Matched Cabinet</div><div class="mdesc">캐비닛 (샘플)</div>
+              </div>
+              <span class="arrow">→</span>
+              <div class="module" data-name="Studio Reverb" data-purpose="룸 잔향으로 공간감을 더합니다." data-tip="Mix를 낮게 유지하면 연주의 선명도를 지킬 수 있습니다.">
+                <div class="mname">Studio Reverb</div><div class="mdesc">공간 효과 (샘플)</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h4>파라미터 <span class="en">Parameters</span> <span class="badge sample" style="margin-left:6px">샘플 값</span></h4>
+            <div class="knobs" style="margin-top:12px">
+              <div class="knob" data-value="90"><div class="dial"></div><div class="kname">Drive</div><div class="kval"></div></div>
+              <div class="knob" data-value="55"><div class="dial"></div><div class="kname">Tone</div><div class="kval"></div></div>
+              <div class="knob" data-value="70"><div class="dial"></div><div class="kname">Gain</div><div class="kval"></div></div>
+              <div class="knob" data-value="60"><div class="dial"></div><div class="kname">Master</div><div class="kval"></div></div>
+              <div class="knob" data-value="45"><div class="dial"></div><div class="kname">Treble</div><div class="kval"></div></div>
+              <div class="knob" data-value="30"><div class="dial"></div><div class="kname">Air</div><div class="kval"></div></div>
+            </div>
+            <p class="cite" style="margin:10px 0 0">노브를 클릭하면 샘플 값이 바뀝니다. 실제 값 반영은 연결 단계 이후입니다.</p>
+          </section>
+
+          <section class="card">
+            <h4>피드백 튜닝 <span class="en">Tuning</span></h4>
+            <p class="muted" style="font-size:13.5px;margin:0 0 12px">소리에 대한 느낌을 선택하면 조정 방향을 제안합니다. (샘플 동작)</p>
+            <div class="feedback-chips">
+              <span class="chip">너무 날카로워요</span>
+              <span class="chip">저음이 뭉개져요</span>
+              <span class="chip">서스테인이 부족해요</span>
+              <span class="chip">너무 건조해요</span>
+            </div>
+          </section>
+        </div>
+
+        <aside class="card inspector" data-inspector>
+          <div class="row"><h4 style="margin:0" data-i-name>Skreamer</h4><span class="spacer"></span><span class="badge sample">샘플</span></div>
+          <dl class="kv">
+            <dt>설정 목적</dt><dd data-i-purpose>Jump 앰프 앞단을 강하게 밀어 두꺼운 질감을 만듭니다. (GEAR_SPECS 1.2)</dd>
+          </dl>
+          <div class="tip" data-i-tip>Drive를 높이면 배음이 늘어납니다. Tone으로 고음 거침을 조절하세요.</div>
+          <div class="row" style="margin-top:14px"><button class="btn sm">AI값 복원</button><button class="btn sm">적용</button></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -5,6 +5,11 @@ from pathlib import Path
 
 from app.api.recipe import router as recipe_router
 from app.api.search import router as search_router
+from app.api.library import router as library_router
+from app.api.gears import router as gears_router
+from app.db.database import init_db
+from app.v2.api import router as v2_router
+from app.v2.store import init_v2_schema
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -26,11 +31,20 @@ app.add_middleware(
 # API 라우터 등록
 app.include_router(recipe_router)
 app.include_router(search_router)
+app.include_router(library_router)
+app.include_router(gears_router)
+app.include_router(v2_router)
 
-# 정적 파일 서빙 (HTML, CSS, JS)
-static_dir = BASE_DIR / "static"
-static_dir.mkdir(parents=True, exist_ok=True)
-app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+init_db()
+init_v2_schema()
+
+# v2 정적 파일 (/v2). 반드시 "/" 마운트보다 먼저 등록해야 한다. 그렇지 않으면 "/"가 /v2 요청을 가로챈다.
+static_v2_dir = BASE_DIR / "static_v2"
+static_v2_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/v2", StaticFiles(directory=str(static_v2_dir), html=True), name="static_v2")
+
+# 루트(/)는 v2 메인 화면 (static_v2). 레거시 화면(app/static)은 v2 교체 후 제거했다.
+app.mount("/", StaticFiles(directory=str(static_v2_dir), html=True), name="static_root_v2")
 
 if __name__ == "__main__":
     import uvicorn

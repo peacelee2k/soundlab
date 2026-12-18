@@ -48,6 +48,10 @@ class KeySound(BaseModel):
     playing_technique: str = Field(description="연주 기법 (예: Palm mute, Power chord, Staccato)")
     effects_applied: List[str] = Field(default_factory=list, description="적용된 핵심 이펙트")
     is_verified: bool = Field(default=False, description="실제 크레딧/장비 확인 여부")
+    # 계획 6.2 근거 표시. source_text: 수집 자료의 악기 언급에서 만듦. none: 근거 없음.
+    evidence_level: str = Field(default="none", description="근거 등급 (source_text | none)")
+    evidence_source: Optional[str] = Field(default=None, description="근거 자료의 출처 이름")
+    evidence_quote: Optional[str] = Field(default=None, description="근거 문장 발췌")
 
 class MusicAnalysisResult(BaseModel):
     track_title: str
@@ -60,6 +64,7 @@ class MusicAnalysisResult(BaseModel):
     sound: SoundAnalysis
     production: ProductionAnalysis
     key_sounds: List[KeySound] = Field(default_factory=list)
+    key_sound_notes: List[str] = Field(default_factory=list, description="대표 사운드 추출 안내 (예: 자료 부족)")
     raw_facts_collected: List[Dict[str, str]] = Field(default_factory=list)
     analyzer_provider: str = "unknown"
     analyzed_at: str = ""

@@ -27,8 +27,8 @@ def format_terminal_report(result: MusicAnalysisResult) -> str:
     else:
         lines.append("   • 확인된 공식 데이터베이스 팩트 없음")
 
-    # 5대 음악 분석 차원
-    lines.append("\n🎹 [2. 5대 다차원 음악 분석 (사실 vs 추정 엄격 분리)]")
+    # 음악 분석 영역
+    lines.append("\n🎹 [2. 음악 분석 (사실 vs 추정 엄격 분리)]")
     
     sections = [
         ("1. 화성 (Harmony)", [
@@ -154,7 +154,7 @@ def main():
 
     if not title or not artist:
         print("=== SoundCraft: AI 음악 분석 및 장비별 사운드 구현 CLI ===")
-        print("1. 음악 검색 및 5대 분석")
+        print("1. 음악 검색 및 음악 분석")
         print("2. 퍼즈 기타 사운드 구현 레시피 확인")
         choice = input("원하는 모드를 선택하세요 (1 또는 2): ").strip()
         

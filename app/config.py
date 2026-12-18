@@ -31,6 +31,11 @@ class Settings:
     GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY")
     ANTHROPIC_API_KEY: Optional[str] = os.getenv("ANTHROPIC_API_KEY")
+
+    # pickle 게이트웨이 (OpenAI 호환 API)
+    PICKLE_API_KEY: Optional[str] = os.getenv("PICKLE_API_KEY")
+    PICKLE_BASE_URL: str = os.getenv("PICKLE_BASE_URL", "https://llm.pcl.kr/v1")
+    PICKLE_MODEL: str = os.getenv("PICKLE_MODEL", "anthropic/claude-haiku-5.5")
     
     # Active Provider (gemini, openai, anthropic, or mock)
     DEFAULT_PROVIDER: str = os.getenv("AI_PROVIDER", "gemini")

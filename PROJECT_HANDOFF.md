@@ -1,131 +1,250 @@
-# 📋 SoundCraft 프로젝트 인수인계 문서 (PROJECT_HANDOFF.md)
+# SoundCraft 프로젝트 인수인계 문서 (PROJECT_HANDOFF.md)
 
-> **최종 갱신일:** 2026-11-13  
-> **프로젝트 루트:** `C:\Antigravity\261113`  
-> **현재 진행 상태:** **4단계 완료 ➔ 5단계 착수 대기**  
-> **재작업 요청 프롬프트:** `“PROJECT_HANDOFF.md 읽고 이어서 진행해줘”`
+> **최종 갱신일:** 2026-12-18
+> **프로젝트 루트:** `C:\Antigravity\261113`
+> **현재 상태:** 0~6단계 구현 완료. 6단계(통합 점검, `run.bat`, 사용자 매뉴얼, README)는 2026-12-18에 문서와 코드를 점검해 갱신함. 테스트는 이번 세션에서 재실행하지 않음. 사용자 승인 대기.
+> **2026-12-18 작업 중단 시점:** 대표 사운드 레시피 채우기 방식을 논의하고 자료 수집 범위를 조사하는 단계. 이 단계의 코드 변경은 없음. 원칙 변경은 아직 승인만 된 상태이며 본 문서 1번 원칙 6은 원문 그대로임 (아래 6-1 참고).
+> **재작업 요청 프롬프트:** `"PROJECT_HANDOFF.md 읽고 이어서 진행해줘"`
 
 ---
 
 ## 1. 프로젝트 핵심 정보 및 작업 원칙
 
-- **프로젝트명:** SoundCraft MVP
-- **목표:** 음악의 특징을 5대 차원으로 분석하고, 사용자가 실제 보유한 기본 장비(Live 12 Lite, PC3, Guitar Rig 7 Player 무료 버전)로 원하는 사운드를 직접 구현할 수 있도록 돕는 로컬 웹앱 개발.
-- **핵심 원칙:**
-  1. **한 번에 한 단계씩 진행**하고 단계별 검증 및 사용자 승인 후 다음 단계 착수.
-  2. 작업할 때마다 **당일 날짜 폴더(`worklogs/YYYY-MM-DD/`)**에 작업 일지 및 테스트 결과 저장.
-  3. 소스코드는 날짜별로 복제하지 않고 **`app/` 정규 디렉터리**에서 단일 관리.
-  4. **신뢰성 우선:** 검증된 사실(`[FACT]`), AI 추정(`[INFERRED]`), 미확인(`[UNVERIFIED]`) 엄격 구분 및 출처 명시.
-  5. **화이트리스트 준수:** 없는 장비 기능이나 유료 플러그인을 임의로 날조하지 않음 ([docs/GEAR_SPECS.md](file:///C:/Antigravity/261113/docs/GEAR_SPECS.md)).
+- **프로젝트명:** SoundCraft
+- **목표:** 음악의 특징을 5대 차원(화성, 리듬, 악기, 사운드 질감, 프로덕션)으로 분석하고, 사용자가 실제 보유한 장비(Ableton Live 12 Lite, Kurzweil PC3, Native Instruments Guitar Rig 7 Player 무료 버전)로 같은 사운드를 직접 만들 수 있도록 돕는 로컬 웹앱.
+- **작업 원칙**
+  1. 한 번에 한 단계씩 진행하고, 단계별 검증 후 사용자 승인을 받아 다음 단계로 진행.
+  2. 작업 일지와 테스트 결과는 날짜별 폴더 `worklogs/YYYY-MM-DD/`에 저장.
+  3. 소스는 날짜별로 복제하지 않고 `app/` 한 곳에서만 관리.
+  4. 신뢰성 우선: 검증된 사실 `[FACT]`, 추정 `[INFERRED]`, 미확인 `[UNVERIFIED]`를 구분하고 출처를 명시.
+  5. 화이트리스트 준수: 장비에 없는 기능이나 유료 플러그인을 임의로 만들지 않음 (`docs/GEAR_SPECS.md`).
+  6. 사운드 레시피 값은 근거 등급으로 구분한다. 확인된 값은 `verified`(출처 URL 필수), 추정 값은 `estimated`(근거 문장 필수)로 표시하고 화면에 드러낸다. 근거가 없는 값은 만들지 않으며 `unset`(값 미지정)으로 둔다. (2026-12-18 사용자 승인, `docs/MUSIC_RESEARCH_UPGRADE_PLAN.md` 1장)
 
 ---
 
-## 2. 현재까지 완료된 작업 (0단계 ~ 4단계)
+## 2. 완료된 작업 요약
 
-### ✅ 0단계: 개발 기획서 및 환경 점검
-- Git 저장소 초기화 (`main` 브랜치) 및 `.gitignore` 설정 완료
-- Python 3.14.7, Node v24.21.0, Playwright 1.64.0 런타임 점검 완료
-- `agent-browser` 스킬 설치 확인 및 Windows Device Guard 차단 한계 파악 ➔ 시스템 승인된 **Python Playwright (Chrome 채널)**를 데이터 수집 및 UI 테스트 표준으로 확정
-- 전체 시스템 개발 기획서 작성: [docs/PROJECT_PLAN.md](file:///C:/Antigravity/261113/docs/PROJECT_PLAN.md)
+### 0~4단계 (완료)
+- **0단계:** Git 초기화, 런타임 점검, 기획서 `docs/PROJECT_PLAN.md`. UI 테스트 표준은 Python Playwright(Chrome 채널).
+- **1단계:** 데이터 수집(`app/core/collector.py`: MusicBrainz, Wikipedia), 5대 차원 모델(`app/core/models.py`), 멀티 LLM 분석(`app/core/analyzer.py`). 3개 장르 검증 완료.
+- **2단계:** 장비 기능 화이트리스트(`docs/GEAR_SPECS.md`), 장비별 레시피와 피드백 튜닝(`app/core/gear_mapper.py`). 단위 테스트 통과.
+- **3단계:** FastAPI 서버(`app/main.py`), 스튜디오 랙 UI, 270도 노브(`knob.js`), E2E 검증 완료. (이후 v2 화면으로 교체됨)
+- **4단계:** 곡 검색 API(`app/api/search.py`), 검색 → 분석 카드 → 사운드 구현 흐름 E2E 통과.
 
-### ✅ 1단계: AI 음악 분석 엔진 실험
-- 봇 차단 없는 비검색엔진 직수집 파이프라인 개발: [app/core/collector.py](file:///C:/Antigravity/261113/app/core/collector.py) (MusicBrainz REST API + Wikipedia API)
-- 5대 음악 분석 차원(화성, 리듬, 악기, 사운드 질감, 프로덕션) Pydantic 모델 구축: [app/core/models.py](file:///C:/Antigravity/261113/app/core/models.py)
-- 멀티 LLM(Gemini, OpenAI, Claude) 및 오프라인 정밀 분석 엔진 개발: [app/core/analyzer.py](file:///C:/Antigravity/261113/app/core/analyzer.py)
-- CLI 인터페이스([main_cli.py](file:///C:/Antigravity/261113/main_cli.py)) 및 3개 장르(Grunge, Synthpop, Funk) 테스트 검증 완료: [worklogs/2026-11-13/test_results_phase1.md](file:///C:/Antigravity/261113/worklogs/2026-11-13/test_results_phase1.md)
+### 5단계: 사용자 편집, 저장, 라이브러리, 엑셀 (완료)
+- **DB:** SQLite (`data/soundcraft.db`, 환경변수 `SOUNDCRAFT_DB_PATH`로 변경 가능). 테이블 `tracks`, `saved_recipes`, `param_overrides`(AI 추천값과 사용자 값 분리 저장). 곡 메모, 사운드 메모 지원.
+- **API:** 저장, 목록, 상세, 곡 메모, 사운드 메모, 삭제, 중복 확인, 엑셀 내보내기 (`app/api/library.py`).
+- **엑셀:** openpyxl 3시트 (곡 개요, 5대 분석, 사운드 레시피). 수정된 행 강조, `수정 여부` 열(`수정됨` / `AI 추천값`), `=+-@` 시작 문자열의 수식 방지.
 
-### ✅ 2단계: 사운드 구현 도우미 실험 (퍼즈 기타)
-- 3대 지원 장비 허용 기능 화이트리스트 명세서 작성: [docs/GEAR_SPECS.md](file:///C:/Antigravity/261113/docs/GEAR_SPECS.md)
-  - Guitar Rig 7 Player (무료): Skreamer + Jump(JCM800) + Matched Cab 4x12
-  - Ableton Live 12 Lite: Saturator(Sinoid Fold) + Auto Filter(5.2kHz LP)
-  - Kurzweil PC3: Program #169 + KDFX Parametric Overdrive + 슬라이더 1~4번
-- 장비별 레시피 및 지능형 피드백 튜닝 엔진 개발: [app/core/gear_mapper.py](file:///C:/Antigravity/261113/app/core/gear_mapper.py)
-- 단위 테스트 5종 100% 통과: [worklogs/2026-11-13/test_results_phase2.md](file:///C:/Antigravity/261113/worklogs/2026-11-13/test_results_phase2.md)
+### v2 화면 (`/` 루트로 교체 완료)
+- **구조:** `app/static_v2/` (index, auth, search, studio, library 및 `assets/` JS/CSS). 백엔드는 `app/v2/` (`store.py`, `api.py`, `cli.py`, `ranges.py`).
+- **기능**
+  - 가입/로그인 (인증 없는 가입 방식, 관리자는 CLI로 지정: `python -m app.v2.cli grant-admin <이메일>`).
+  - 편집 모드: `theme.*`, `texts.*` 키를 화면에서 수정. 모든 `texts.*` 키는 `DEFAULT_CONFIG`에 있어야 하며 테스트로 확인.
+  - 검색 결과의 분석과 공식 데이터 크레딧, 대표 사운드 카드. 분석 결과는 세션에 저장하고 로그인 시 서버에도 저장(`v2_analyses`, 사용자당 1건).
+  - 스튜디오: 노브 조작, 방향키와 더블클릭 복귀, 피드백 4종(`too_harsh`, `too_muddy`, `lacks_sustain`, `too_dry`), 바뀐 값만 수정값으로 기록, 기본값으로 되돌리기, 중복 확인 후 덮어쓰기 저장, 사운드 메모.
+  - 라이브러리: 목록, 상세, 곡/사운드 메모, 곡·사운드 삭제, 전체/곡별 엑셀.
+  - 장비별 노브 범위(`app/v2/ranges.py`): Guitar Rig(0~10, %), Kurzweil(0~127), Ableton Saturator/Drive(0~36 dB)는 spec. 나머지 단위는 estimated로 표시.
+- **루트 전환:** `/`, `/v2/` 모두 v2 화면. `app/main.py`에서 레거시 마운트를 제거하고 `app/static/` 폴더를 삭제함.
 
-### ✅ 3단계: 시각적인 따라 만들기 UI
-- FastAPI 웹 서버 및 REST API 구축: [app/main.py](file:///C:/Antigravity/261113/app/main.py), [app/api/recipe.py](file:///C:/Antigravity/261113/app/api/recipe.py)
-- 스튜디오 랙 디자인 프런트엔드 개발: [app/static/index.html](file:///C:/Antigravity/261113/app/static/index.html), [app/static/css/style.css](file:///C:/Antigravity/261113/app/static/css/style.css)
-- 270도 회전 SVG 오디오 노브 컴포넌트 개발: [app/static/js/knob.js](file:///C:/Antigravity/261113/app/static/js/knob.js)
-- 파라미터 인스펙터 및 원클릭 피드백 튜닝 로직 연동: [app/static/js/app.js](file:///C:/Antigravity/261113/app/static/js/app.js)
-- Playwright E2E 브라우저 테스트 및 스크린샷 검증 완료: [worklogs/2026-11-13/test_results_phase3.md](file:///C:/Antigravity/261113/worklogs/2026-11-13/test_results_phase3.md)
+### AI 추천 시작값 레시피 (2026-12-17, 완료)
+- **목적:** 사용자가 설명한 사운드를 보유 장비로 비슷하게 구현할 **추천 시작값**을 AI가 제안. 원곡 실제 설정이 아님(라벨 고정 표시).
+- **구성**
+  - `app/core/gear_whitelist.py`: 장비·모듈·파라미터 허용 목록 (검증 단일 출처)
+  - `app/core/recipe_validator.py`: 허용 목록·범위·enum 검증. 통과한 값만 채택 (`ready` / `partial` / `error`)
+  - `app/core/recipe_generator.py`: 프롬프트 구성, 프로바이더(gemini, openai, anthropic) 호출, 실패 코드 분류
+  - `app/v2/api.py`: `POST /api/v2/recipe/generate` (로그인 필수, 설명 1~1000자, 공식 자료는 서버가 고정)
+  - `app/static_v2/studio.html` + `assets/ai_recipe.js`: 스튜디오 하단 "AI 추천 시작값" 패널
+- **실제 AI 호출 확인 (Gemini, 2026-12-17):** `ableton` 장비 설명 → `ready`. 모델 `gemini-3.5-flash` 사용 (`gemini-2.0-flash`는 404).
+- **미확인:** OpenAI/Anthropic 프로바이더 실호출 (키 없음), 추천 결과의 음향적 적절성.
+- 상세: `worklogs/2026-12-17/worklog_ai_recipe.md`
 
-### ✅ 4단계: 음악 분석 및 검색 UI 통합
-- 곡 검색 REST API 엔드포인트 구현: [app/api/search.py](file:///C:/Antigravity/261113/app/api/search.py)
-- 단일 페이지 내 검색창, 트랙 팩트 개요, 5대 다차원 분석 카드 그리드 렌더링
-- 대표 사운드 카드에서 `[🎛️ 내 장비로 사운드 구현하기]` 클릭 시 노브 조작 랙으로 부드럽게 스크롤 연결
-- 검색부터 사운드 구현까지 전체 흐름 Playwright E2E 통합 테스트 통과 및 풀페이지 스크린샷 캡처: [worklogs/2026-11-13/test_results_phase4.md](file:///C:/Antigravity/261113/worklogs/2026-11-13/test_results_phase4.md)
+### 사운드별 레시피 구조 (구조만 완료, 값은 미지정)
+- `app/core/sound_recipes.py`: 대표 사운드 5종 × 장비 3종 슬롯. 기본 상태는 모두 `unset`.
+- `fuzz_chorus_guitar`는 기존 `GearMapper` 값을 그대로 쓰며 `ready` 상태.
+- **API:** `GET /api/v2/sounds`, `GET /api/v2/sound-recipe?sound_id&gear`.
+
+### 6단계: 통합 점검, 실행, 매뉴얼 (2026-12-18, 문서/코드 점검 완료, 테스트 미실행)
+- `index.html`의 자기 참조 "기존 화면" 링크 제거.
+- `run.bat`: 브라우저 열기를 서버 기동 후 약 3초 뒤로 지연.
+- `docs/USER_MANUAL.md`: v2 화면 문구 기준으로 재작성 (v1 문구 제거).
+- `README.md`: v2 구조, 실행, 테스트 명령, 알려진 제약으로 갱신.
+- 상세: `worklogs/2026-12-18/worklog_phase6.md`
 
 ---
 
-## 3. 핵심 파일 및 디렉터리 맵
+## 3. 검증 상태
 
-| 분류 | 파일 경로 | 설명 |
+- **전체 테스트 (2026-12-17 기준):** 116개 통과 (워크로그 기록. 2026-12-18 세션에서는 재실행하지 않음)
+  `python -m unittest tests.test_v2 tests.test_v2_parity tests.test_recipe_api tests.test_ai_recipe_ui tests.test_recipe_validator tests.test_recipe_generator tests.test_analyzer tests.test_gear_mapper tests.test_library tests.test_error_handling tests.test_ui tests.test_integration tests.test_library_ui`
+- **테스트 파일**
+  - `tests/test_v2.py`, `tests/test_v2_parity.py`: v2 라우팅, 편집, 피드백, 저장, 삭제, 엑셀, 사운드 레시피
+  - `tests/test_recipe_api.py`(7), `tests/test_ai_recipe_ui.py`(E2E 3): AI 추천 API와 UI (AI는 모킹)
+  - `tests/test_recipe_validator.py`(19), `tests/test_recipe_generator.py`(24): 검증기, 생성기
+  - `tests/test_library.py`, `tests/test_library_ui.py`, `tests/test_error_handling.py`, `tests/test_analyzer.py`, `tests/test_gear_mapper.py`
+  - `tests/test_ui.py`, `tests/test_integration.py`: v2 기준 E2E
+- **미검증 / 한계**
+  - 색감과 레이아웃은 사람이 직접 확인해야 함 (스크린샷은 `tests/*.png`).
+  - 외부 검색 API (MusicBrainz, Wikipedia)가 간헐적으로 503을 반환하여 일부 테스트가 간헐 실패할 수 있음. 외부 의존.
+  - 6단계 변경(`index.html` 링크, `run.bat` 지연)은 실행 확인하지 않음.
+  - `requirements-dev.txt`의 `httpx2==2.18.1` 패키지 존재 여부 미확인.
+
+---
+
+## 4. 알려진 이슈 / 주의점
+
+1. **보안: `/api/library/*` 인증 없음.** 저장, 목록, 상세, 메모 수정, 삭제, 엑셀 API에 로그인 검사가 없음. 로컬 단일 사용자 환경에서만 사용할 것. 수정에는 세션 인증과 사용자별 데이터 분리가 필요하며 설계 변경이므로 승인 후 진행.
+2. **포트 8000의 옛 서버 (PID 21420)** 가 이전 코드를 서빙 중일 수 있음. 확인 후 재시작 필요.
+3. **사운드 레시피 값 미지정:** 대표 사운드 5종은 `unset`. 사용자가 값을 제공해야 `app/core/sound_recipes.py`의 `gears[장비].chain`에 채울 수 있음.
+4. **레시피 엔진 한계:** `fuzz_chorus_guitar` 외에는 실제 레시피가 없음.
+5. **실제 장비 값 검증:** 노브 값 중 estimated 표시 항목은 장비 매뉴얼로 확인되지 않은 추정치.
+6. **Windows 한글 출력:** PowerShell에서 한글 출력이 깨지므로 `PYTHONUTF8=1`, `PYTHONIOENCODING=utf-8` 설정 권장.
+7. **Gemini 모델 운영:** 모델명이 자주 바뀌고 503 과부하가 잦음. 404 발생 시 `ListModels`로 현재 모델 확인.
+8. **Git 상태:** 마지막 커밋 `84fd46c`. 이후 변경 사항(수정, 삭제, 신규 파일 다수)은 커밋되지 않음. 커밋은 사용자 요청 시에만 진행.
+9. **기존 설계 문서의 경로:** `docs/*.md`와 과거 워크로그의 `app/static/` 언급은 과거 기록. 현재 구조는 이 문서와 `README.md` 기준.
+
+---
+
+## 5. 파일 맵 (현재 기준)
+
+| 분류 | 파일 | 설명 |
 | :--- | :--- | :--- |
-| **기획/명세** | [docs/PROJECT_PLAN.md](file:///C:/Antigravity/261113/docs/PROJECT_PLAN.md) | 전체 개발 기획서 (아키텍처, 6단계 로드맵) |
-| | [docs/GEAR_SPECS.md](file:///C:/Antigravity/261113/docs/GEAR_SPECS.md) | 3대 장비 허용 기능 화이트리스트 |
-| **백엔드 소스** | [app/main.py](file:///C:/Antigravity/261113/app/main.py) | FastAPI 애플리케이션 엔트리포인트 |
-| | [app/api/search.py](file:///C:/Antigravity/261113/app/api/search.py) | 곡 검색 & 5대 분석 API |
-| | [app/api/recipe.py](file:///C:/Antigravity/261113/app/api/recipe.py) | 사운드 레시피 및 실시간 튜닝 API |
-| | [app/core/collector.py](file:///C:/Antigravity/261113/app/core/collector.py) | MusicBrainz & Wikipedia 팩트 직수집기 |
-| | [app/core/analyzer.py](file:///C:/Antigravity/261113/app/core/analyzer.py) | 5대 차원 분석 엔진 |
-| | [app/core/gear_mapper.py](file:///C:/Antigravity/261113/app/core/gear_mapper.py) | 장비별 레시피 및 피드백 튜닝 엔진 |
-| | [app/core/models.py](file:///C:/Antigravity/261113/app/core/models.py) | Pydantic 데이터 모델 |
-| **프런트엔드** | [app/static/index.html](file:///C:/Antigravity/261113/app/static/index.html) | 통합 웹앱 단일 페이지 (SPA) |
-| | [app/static/css/style.css](file:///C:/Antigravity/261113/app/static/css/style.css) | 스튜디오 랙 테마 스타일시트 |
-| | [app/static/js/knob.js](file:///C:/Antigravity/261113/app/static/js/knob.js) | 인터랙티브 오디오 노브 컴포넌트 |
-| | [app/static/js/app.js](file:///C:/Antigravity/261113/app/static/js/app.js) | 검색, 화면 전환 및 조작 스크립트 |
-| **실행 스크립트**| [run_app.py](file:///C:/Antigravity/261113/run_app.py) | 웹앱 로컬 구동 (`http://127.0.0.1:8000`) |
-| | [main_cli.py](file:///C:/Antigravity/261113/main_cli.py) | CLI 터미널 실행 인터페이스 |
-| **테스트 스크립트**| [tests/test_analyzer.py](file:///C:/Antigravity/261113/tests/test_analyzer.py) | 음악 분석 엔진 단위 테스트 |
-| | [tests/test_gear_mapper.py](file:///C:/Antigravity/261113/tests/test_gear_mapper.py) | 장비 매퍼 단위 테스트 |
-| | [tests/test_ui.py](file:///C:/Antigravity/261113/tests/test_ui.py) | UI E2E 테스트 (Playwright) |
-| | [tests/test_integration.py](file:///C:/Antigravity/261113/tests/test_integration.py) | 전체 통합 E2E 테스트 |
-| **작업 일지/결과**| [worklogs/2026-11-13/worklog.md](file:///C:/Antigravity/261113/worklogs/2026-11-13/worklog.md) | 당일 누적 작업 일지 |
-| | [worklogs/2026-11-13/test_results_phase4.md](file:///C:/Antigravity/261113/worklogs/2026-11-13/test_results_phase4.md) | 4단계 최종 테스트 결과 리포트 |
-| **설정/환경** | [README.md](file:///C:/Antigravity/261113/README.md) | 프로젝트 상세 안내서 |
-| | [.env.example](file:///C:/Antigravity/261113/.env.example) | AI API 키 환경변수 템플릿 |
-| | [.gitignore](file:///C:/Antigravity/261113/.gitignore) | Git 제외 설정 (Python, .env, DB, 임시파일) |
+| 기획 | `docs/PROJECT_PLAN.md` | 전체 기획서 |
+| | `docs/GEAR_SPECS.md` | 장비 화이트리스트 |
+| | `docs/USER_MANUAL.md` | 사용자 매뉴얼 (v2 기준, 2026-12-18) |
+| | `docs/UI_UX_REDESIGN_PLAN.md`, `docs/ADMIN_DASHBOARD_PLAN.md`, `docs/UPGRADE_ROADMAP.md`, `docs/DEVELOPMENT_SUMMARY.md` | 설계, 로드맵, 요약 |
+| 엔트리 | `app/main.py` | FastAPI 진입점. v2 라우터 등록, `/v2`와 `/`에 `static_v2` 마운트 |
+| | `app/config.py` | 환경 설정, `.env` 로더 |
+| 분석 | `app/core/collector.py` | MusicBrainz, Wikipedia 수집기 |
+| | `app/core/analyzer.py` | 5대 차원 분석 |
+| | `app/core/models.py` | Pydantic 모델 |
+| | `app/api/search.py` | `POST /api/search` |
+| 레시피 | `app/core/gear_mapper.py` | 장비 3종 Fuzz 레시피와 피드백 튜닝 |
+| | `app/core/sound_recipes.py` | 사운드별 레시피 템플릿 (대부분 unset) |
+| | `app/core/gear_whitelist.py` | 장비 허용 목록 (검증 기준) |
+| | `app/core/recipe_validator.py` | 레시피 검증 |
+| | `app/core/recipe_generator.py` | AI 추천 시작값 생성 |
+| 라이브러리 | `app/db/database.py`, `models.py`, `repository.py` | SQLite 스키마와 CRUD |
+| | `app/api/library.py` | 저장, 목록, 메모, 엑셀 API (인증 없음) |
+| | `app/core/excel_exporter.py` | 엑셀 3시트 생성 |
+| | `app/api/recipe.py` | 레거시 레시피 API (`/api/recipe/fuzz`, `/tune`) |
+| v2 백엔드 | `app/v2/store.py` | v2 스키마, 세션, 사이트 설정 |
+| | `app/v2/api.py` | `/api/v2` (인증, 분석 저장, 사운드 레시피, AI 추천, 사이트 편집) |
+| | `app/v2/ranges.py` | 장비별 노브 범위 |
+| | `app/v2/cli.py` | 관리자 지정 CLI |
+| v2 프론트 | `app/static_v2/` | index, auth, search, studio, library 및 `assets/` |
+| 테스트 | `tests/*.py` | 3번 항목 참고 |
+| 일지 | `worklogs/2026-12-17/` | 1~5단계, v2, AI 추천 일지와 결과 |
+| | `worklogs/2026-12-18/worklog_phase6.md` | 6단계 점검 일지 |
+| 데이터 | `data/soundcraft.db` | 실제 DB (테스트에서 사용 금지) |
 
 ---
 
-## 4. 앞으로 해야 할 작업 (5단계 & 6단계 로드맵)
+## 6-1. 사운드 레시피 채우기 방향 (2026-12-18 논의, 미구현)
 
-### 📌 5단계: 사용자 편집, 저장 및 엑셀 내보내기 (다음 단계)
-1. **SQLite3 데이터베이스 구축**:
-   - `app/db/database.py`: 로컬 단일 DB 파일(`data/soundcraft.db`) 연결 세션
-   - `app/db/models.py`: 분석된 트랙, 5대 분석 데이터, 사운드 레시피, 사용자 오버라이드 값, 개인 메모 테이블 스키마 정의
-2. **저장/조회 REST API 개발**:
-   - `app/api/library.py`: 분석 결과 저장(`POST /api/library/save`), 저장 목록 조회(`GET /api/library`), 상세 조회/삭제
-3. **사용자 편집 보관 기능**:
-   - AI 추천 기본값과 사용자가 직접 수정한 파라미터(노브 값)를 분리 저장하여 비교 가능
-   - 곡별/사운드별 개인 메모(예: "우리 밴드 합주용 세팅", "기타 픽업 프론트 추천") 저장
-4. **정규 엑셀(`.xlsx`) 내보내기 기능 구현**:
-   - Anthropic 공식 `xlsx` 스킬 표준을 준수하여 `openpyxl` 기반 생성기(`app/core/excel_exporter.py`) 구현
-   - 시트 1: `곡 개요 (Track Overview)`
-   - 시트 2: `5대 음악 분석 (Music Analysis)`
-   - 시트 3: `사운드 레시피 (Sound Recipes)` - 장비별 체인, 노브 파라미터, AI 추천값 vs 사용자 수정값, 튜닝 팁
-   - 웹 UI에 `[📥 엑셀 내보내기 (.xlsx)]` 다운로드 버튼 탑재
-5. **검증 및 보고**:
-   - 웹앱 재시작 후에도 저장된 결과가 온전히 보존되는지 검증
-   - 생성된 엑셀 파일의 서식, 시트, 수식 유효성 검증
+### 사용자 결정 사항 (승인됨)
+- **원칙 변경:** 원칙 6("음향 근거가 없는 값은 추정으로 채우지 않음")을 **"추정값은 근거 등급과 `estimated` 표시를 붙여 허용"**으로 바꾸는 데 동의함. 단, 본 문서 1번 원칙 6과 `sound_recipes.py` 상단 주석은 아직 원문 그대로이므로 구현 단계에서 함께 고쳐야 함.
+- **방식 A 선택:** AI 추천 기능으로 초안을 생성하고, 검증을 통과한 값만 채택. 추측 근거를 함께 기록.
+- **방식 A 전제:** 사운드 목록은 곡마다 달라져야 함. 고정 5종 x 3장비 구조는 모든 곡에 맞지 않음 (아래 "현재 구조에 대한 사실" 참고).
 
-### 📌 6단계: 통합 테스트 및 시제품 완성
-1. 전체 사용자 시나리오 E2E 최종 검증
-2. 오류 처리(네트워크 단절, 특수문자 곡명, 존재하지 않는 곡 등) 및 예외 복구 점검
-3. Windows 환경 원클릭 실행 배치 파일(`run.bat`) 생성
-4. 최종 사용자 매뉴얼 및 시제품 패키징 완료
+### 현재 구조에 대한 사실 (코드 확인, 2026-12-18)
+- `app/core/sound_recipes.py`의 `SOUND_TEMPLATES`는 고정 5종이며, 곡과 무관하게 항상 같은 목록임. 장비 3종(`guitar_rig`, `ableton`, `kurzweil`)과 곱하면 15칸이 모두 `unset`.
+- `fuzz_chorus_guitar`는 `SOUND_TEMPLATES`에 없고 `list_sounds()`에서 따로 추가되며, 3개 장비 모두 `ready`. 따라서 채워야 할 칸은 **15개**이며 "나머지 12칸"이 아님.
+- 곡별 사운드는 `app/core/analyzer.py`의 장르 분기(`is_grunge`, `is_funk_disco`, `is_synthpop`, 그 외)에서 만들어짐. 분기별로 1~2개씩 `key_sounds`가 나옴. 그 외 곡은 `main_melody_instrument` 1개.
+- 템플릿과 곡 사운드는 `sound_id` 문자열로만 연결됨. 템플릿이 그 곡을 위해 만들어진 것은 아님.
+- AI 분석 프롬프트(`generate_analysis_prompt`)는 사운드 ID 목록을 제한하지 않아서 출력이 매번 달라질 수 있음.
+
+### 사용자 요구: 장르 기반이 아니라 곡 자료 기반으로 요소를 판단
+- 수집 범위를 넓힌 뒤, 수집된 자료를 근거로 곡마다 들리는 사운드 요소를 뽑는 방향으로 정함.
+- 요소 추출 결과는 고정 스키마로 받음. 예: `{sound_name, instrument, evidence_source, evidence_level, language}`.
+
+### 자료 조사 결과 (2026-12-18, 샘플 8곡 + 다국어 확인)
+조사는 조회 스크립트로만 수행했고 저장소 코드는 바꾸지 않음. 샘플은 미국, 한국, 독일, 아이슬란드 곡 위주이며 통계로 쓰기에는 부족함.
+
+| 자료원 | 확인 결과 |
+| :--- | :--- |
+| MusicBrainz 녹음 태그 | 일부 곡만 태그 있음 (Dynamite, Autobahn). 크레딧은 공개 조회에서 확인되지 않음 |
+| MusicBrainz `artist-rels` | 6곡 모두 0건. 연주자·프로듀서 관계 없음 |
+| MusicBrainz 503 | 조회 빈도가 높으면 자주 발생. 재시도와 간격 필요 |
+| Wikipedia 영어 곡 문서 | 본문과 `Personnel` / `Credits and personnel` 절이 있음. 악기 이름이 구체적으로 나옴 (예: Billie Jean의 Yamaha CS-80, E-mu Emulator, Lyricon). 가장 유용한 자료원 |
+| Wikipedia 곡 문서 없음 | Get Lucky는 앨범 문서로 리다이렉트, Zombie는 곡 문서 없음 |
+| Wikipedia 429 | 연속 조회 시 자주 발생. 간격과 재시도 필요 |
+| Wikipedia 다국어 (ko, ja, de, pt) | 검색 200 확인. Dynamite, Billie Jean, Autobahn, Garota de Ipanema 문서 검색됨. sw(스와힐리어)는 결과 빈약 |
+| Discogs API | 401. 개인 토큰 발급 후 사용 가능 (가장 유용한 크레딧 자료원으로 판단) |
+| Reddit 검색 JSON | 403. 비인증 접근 차단. OAuth 앱 등록 필요 |
+| SecondHandSongs | 403. 봇 차단 |
+
+### 외부 호출 현황 (2026-12-18 갱신)
+- `app/core/collector.py` 공개 API(MusicBrainz, Wikipedia): 429, 502, 503, 504와 네트워크 오류만 최대 2회 재시도하고 `Retry-After`를 따른다. 403은 재시도하지 않는다. 같은 URL은 10분 캐시한다 (`tests/test_collector_retry.py` 7개).
+- 실제 응답 확인 시점에는 두 API 모두 200이었다. 과거 503, 429는 간헐적 장애로 본다. 로그가 없어 발생 시각과 URL 기록은 없다.
+- `tests/test_analyzer.py`는 외부 API를 호출하지 않고 고정 픽스처를 쓴다.
+- 장비 AI 조사(`/api/gears/research`)는 피클 게이트웨이만 허용한다. 다른 provider 요청은 400으로 거절한다. 실행 스크립트도 `pickle`로 고정했다.
+- 유료 호출 상한 가드(`paid_guard`)는 임시 작업용이며 저장소에 포함하지 않는다. 피클 호스트 외 차단, 호출 수 상한 4회, 응답 usage 기준 토큰 집계.
+- 분석과 장비 조사 피클 요청에 `max_tokens`를 설정했다(분석 8000, 장비 6000). 이전에는 추론 토큰이 본문을 잘라 모듈이 0개로 나왔다.
+
+### 커뮤니티 글 수집에 대한 판단
+- 인증 없는 웹 긁기는 대부분 차단되며 약관상 허용되지 않는 경우가 많음.
+- 정식 API가 있는 곳만 사용: Discogs(토큰), Reddit(OAuth 앱). 포럼 본문 크롤링은 하지 않음.
+- 자료가 없는 곡은 추정 레시피를 만들지 않고 `UNVERIFIED`로 표시하며, 사용자 입력을 받음.
+
+### 완성까지 남은 일 (2026-12-18 갱신)
+
+**현재 완료된 것**
+- 곡 분석: 피클 실경로 정상(분석 응답 누락 섹션 보정, 자료에 있는 제작진 값 보정, `max_tokens` 8000).
+- 장비 조사: 피클 실경로 정상. 7가지 경우(하드웨어, 플러그인, DAW, 가상악기, 앰프, 한글 입력, 없는 장비) 모두 응답. 잘린 JSON 모듈 단위 복구. 근거 URL 본문 검증 후 미확인은 `estimated`로 낮춤.
+- 수집: 공개 API 재시도(429/502/503/504), 10분 캐시, 403 미재시도.
+- 회귀: 26개 모듈 전체 통과.
+
+**남은 일 (우선순위 순, 예상 소요는 작업 단위 기준)**
+1. 장비 저장을 실DB 사용자 계정에 연결하고 목록/삭제까지 확인. (작음)
+2. 곡 분석 나머지 섹션(harmony, rhythm, instruments, sound) 샘플 검토 및 빈 값 원인 확인. 현재 샘플 2곡은 producer만 확인. (중간)
+3. 장비 검증 한계 보완: 값 범위와 맥락까지는 보지 않음. 근거 본문에서 설명 문장 확인 추가 여부 결정. (중간)
+4. 화면 연결: 장비 조사 결과를 화면에서 보여주고 확인 후 저장하는 흐름. 현재 화면 미구현. (큼)
+5. 곡 분석 결과의 `key_sounds` 빈 값 기준 점검(자료 부족 안내 문구 포함). (작음)
+6. 6단계 마감 점검: `run.bat` 실행, 홈 화면 링크, 매뉴얼 문구 실제 화면 대조. (작음)
+7. 보안 항목 4-1: 라이브러리 API 인증 적용 여부 확인. 이미 `require_library_user`로 장비 API에는 적용됨. 나머지 라이브러리 경로 점검. (작음)
+8. Git 커밋: 변경 사항을 커밋할지 사용자 결정. (사용자 결정)
+
+**판단 기준**
+- 1~3, 5, 6, 7은 무료 작업으로 끝낼 수 있습니다.
+- 2, 3은 피클 호출 검증이 필요할 수 있습니다. 호출은 곡당 1회, 장비당 1회 기준입니다.
+- 4(화면)는 가장 큰 작업입니다. 완성 기준에 포함되면 별도 계획이 필요합니다.
+
+**완성 추정**: 4번 화면을 제외하면 작은 작업 위주로 약 6~8단계입니다. 화면까지 포함하면 여기서 한 단계가 더 큽니다.
+
+### 사용자 입력 필요 (미결정)
+1. **화면 연결(4번) 포함 여부.** 완성 기준에 넣을지 결정 필요.
+2. **Git 커밋 여부.**
+3. **Discogs 토큰, Reddit OAuth.** 제외 가능. 현재 기본은 제외.
+4. **사운드 레시피 값 제공.** 대표 사운드 5종 파라미터를 주시면 `sound_recipes.py`에 채웁니다.
+5. **포트 8000 서버 재시작 여부.**
+6. **시각 확인(색감, 레이아웃).**
+
+### 개발 후속
+1. 6단계 점검 후 테스트 재실행 (`run.bat` 실행, 홈 화면 링크, 매뉴얼 문구 실제 화면 대조).
+2. `requirements-dev.txt`의 `httpx2` 패키지 존재 확인.
+3. 사운드별 레시피 확장 후 대표 사운드 "구현" 흐름 E2E 추가.
+4. ~~외부 검색 API 재시도 또는 캐시로 간헐 실패 완화~~ (완료: `collector.py` 재시도와 캐시)
+
+### 2026-12-18 작업 기록 (피클 실경로 검증 포함)
+- 유료 호출은 피클 게이트웨이만 사용. 다른 provider 경로는 장비 조사에서 차단.
+- 임시 가드(`paid_guard`, 저장소 밖 `%TEMP%\opencode`)로 실행별 호출 수와 토큰을 기록. 실행마다 가드가 새로 시작되어 전체 누계는 집계되어 있지 않음. 실행별 값은 각 실행 로그에 있음.
+- 2026-12-18 작업 중 피클 호출은 실행 기준 대략 15회 전후(장비 조사, 곡 분석, 원문 확인 포함). 실행별 usage 합계는 대략 수만 토큰 단위.
+- 장비 조사 경우의 수 배치(7건) 결과: 모듈 0~9개. `verified`는 DS-1, Ableton 일부에서만 나옴. 나머지는 `estimated`.
+- 곡 분석 샘플(Get Lucky, Zombie): `producer` 자료 보정 후 정상. `key_sounds` 0은 자료 부족 곡 기준.
+- 장비 조사 원문 일부(Ableton, Serum 잘림 사례, Guitar Rig 원문)는 임시 파일로 저장됨. 곡 분석 응답 원문은 저장하지 않음. 재현 시 피클 호출이 필요함.
+
+### 임시 파일 위치 (저장소 밖, 재현용)
+- `C:\Users\82108\AppData\Local\Temp\opencode\`: `paid_guard.py`(호출 가드), `batch_matrix.py`(경우의 수 배치), `gear_e2e.py`(장비 조사 e2e), `paid_run.py`(곡 분석 샘플).
+- `C:\Users\82108\AppData\Local\Temp\matrix_report.json`: 마지막 배치 결과.
 
 ---
 
-## 5. 재작업 시 실행 지시 (Agent Instructions)
+## 7. 재작업 시 실행 지시 (Agent Instructions)
 
-새로운 대화나 세션에서 사용자가 **`“PROJECT_HANDOFF.md 읽고 이어서 진행해줘”`**라고 요청하면:
+새 세션에서 `"PROJECT_HANDOFF.md 읽고 이어서 진행해줘"`라고 요청받으면:
 
-1. 본 문서([PROJECT_HANDOFF.md](file:///C:/Antigravity/261113/PROJECT_HANDOFF.md))를 읽고 현재 상태가 **4단계 완료 상태**임을 인지합니다.
-2. 당일 날짜로 새 폴더(`worklogs/YYYY-MM-DD/`)가 필요한지 확인하고 일지를 준비합니다.
-3. 곧바로 **5단계(사용자 편집, 저장 및 엑셀 내보내기 기능 개발)**를 시작합니다:
-   - SQLite DB 세션 및 모델 구축
-   - 저장/조회 API 구현
-   - `xlsx` 스킬 가이드 준수 엑셀 생성기 개발
-   - UI에 라이브러리 모달 및 엑셀 다운로드 버튼 연결
-   - 검증 테스트 수행 및 일지/테스트 결과서 작성 후 보고
+1. 본 문서를 읽고 "현재 상태"를 확인합니다. 0~6단계는 구현 완료, 6단계 테스트 재실행은 미수행 상태입니다.
+2. 보안 이슈(4-1)와 사운드 레시피 값 제공 여부를 사용자에게 확인합니다. 제공되지 않았다면 임의로 값을 채우거나 인증 구조를 바꾸지 않습니다.
+3. 변경 후에는 위 "3. 검증 상태"의 전체 테스트 명령을 실행하고, 결과를 `worklogs/YYYY-MM-DD/`에 기록합니다.
+4. 레거시 `app/static/`은 삭제되었습니다. 복구가 필요하면 `%TEMP%\soundcraft_legacy_static_backup`에서 복사합니다. (Windows 임시 폴더는 재부팅이나 정리로 사라질 수 있음)

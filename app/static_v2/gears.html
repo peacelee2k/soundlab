@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundCraft - 내 장비</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23ff7fa3'/></svg>">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html">SoundCraft</a>
+  <nav>
+    <a href="index.html">홈</a>
+    <a href="search.html">음악 검색</a>
+    <a href="studio.html">사운드 스튜디오</a>
+    <a href="library.html">내 라이브러리</a>
+    <a href="gears.html">내 장비</a>
+  </nav>
+  <span class="spacer"></span>
+  <div id="user-area"></div>
+</header>
+
+<main class="page">
+  <h1>내 장비 등록</h1>
+  <p class="sub">보유한 악기, DAW, 플러그인 이름을 입력하면 AI가 모듈과 파라미터 초안을 조사합니다. 초안은 직접 확인한 뒤에만 저장됩니다.</p>
+
+  <div class="note" id="g-msg" hidden></div>
+
+  <div class="card" id="login-required" hidden>
+    <p class="sub" style="margin:0">장비 등록은 로그인 후 사용할 수 있습니다. <a href="auth.html" style="color:var(--mint);font-weight:700">로그인 / 가입</a></p>
+  </div>
+
+  <div id="gear-body" hidden>
+    <section class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 10px;font-size:16px">1. AI로 장비 조사</h3>
+      <p class="cite" style="margin:0 0 10px">예: Serum, Arturia Minimoog V, Boss DS-1. 조사 결과는 저장되지 않으며, 근거가 없는 파라미터는 목록에서 제외됩니다.</p>
+      <form id="research-form" class="row" style="gap:10px">
+        <input id="r-name" class="field" style="flex:1 1 240px" maxlength="120" placeholder="장비 이름을 입력하세요">
+        <button class="btn mint" type="submit" id="r-btn">AI 조사 시작</button>
+      </form>
+      <p class="cite" id="r-status" style="margin:10px 0 0" hidden></p>
+    </section>
+
+    <section class="card" id="draft-card" hidden style="margin-bottom:16px">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0;font-size:16px">2. 조사 결과 확인</h3>
+        <span class="badge inferred">AI 초안 · 저장 전</span>
+      </div>
+      <div id="draft-body" style="margin-top:12px"></div>
+      <div id="draft-notes"></div>
+      <form id="save-form" style="margin-top:16px;display:grid;gap:10px">
+        <div class="row" style="gap:10px">
+          <label class="cite" style="min-width:90px">장비 키</label>
+          <input id="d-key" class="field" style="flex:1" maxlength="40" placeholder="예: serum (영문 소문자, 숫자, 밑줄)">
+        </div>
+        <div class="row" style="gap:10px">
+          <label class="cite" style="min-width:90px">표시 이름</label>
+          <input id="d-label" class="field" style="flex:1" maxlength="120">
+        </div>
+        <label class="cite" style="display:flex;gap:8px;align-items:flex-start">
+          <input type="checkbox" id="d-confirm" style="margin-top:4px">
+          <span>초안의 모듈과 파라미터를 직접 확인했습니다. 추정 항목은 실제 장비 값과 다를 수 있음을 이해합니다.</span>
+        </label>
+        <div class="row" style="justify-content:flex-end;gap:8px">
+          <button class="btn ghost" type="button" id="d-discard">초안 버리기</button>
+          <button class="btn primary" type="submit" id="d-save" disabled>내 장비로 저장</button>
+        </div>
+        <div class="note" id="save-msg" hidden></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3 style="margin:0 0 10px;font-size:16px">3. 내 장비 목록</h3>
+      <ul class="list" id="my-list"></ul>
+      <p class="sub" id="my-empty" hidden style="margin:10px 0 0">아직 등록한 장비가 없습니다.</p>
+      <h4 style="margin:18px 0 8px">기본 제공 장비 (스튜디오에서 사용)</h4>
+      <ul class="list" id="seed-list"></ul>
+    </section>
+  </div>
+</main>
+
+<script src="assets/app.js"></script>
+<script src="assets/gears.js"></script>
+</body>
+</html>

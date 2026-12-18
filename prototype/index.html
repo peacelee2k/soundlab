@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundCraft 시제품 - 홈</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="proto-banner">디자인 검토용 시제품입니다. 샘플 데이터이며 실제 분석 결과가 아닙니다. 기존 앱과 연결되어 있지 않습니다.</div>
+<div class="shell no-panel">
+  <nav class="rail">
+    <div class="logo">SC</div>
+    <a class="item" href="index.html"><span class="ico">⌂</span>홈</a>
+    <a class="item" href="search.html"><span class="ico">⌕</span>AI 음악 검색</a>
+    <a class="item soon" href="#" title="시제품 미포함 (설계 문서 참조)"><span class="ico">✧</span>AI 아이디어</a>
+    <a class="item soon" href="#" title="시제품 미포함 (설계 문서 참조)"><span class="ico">▤</span>레퍼런스 리더</a>
+    <a class="item" href="sound-studio.html"><span class="ico">◎</span>사운드 스튜디오</a>
+    <a class="item soon" href="#" title="시제품 미포함 (설계 문서 참조)"><span class="ico">❖</span>내 레퍼런스</a>
+    <a class="item soon" href="#" title="시제품 미포함 (설계 문서 참조)"><span class="ico">♫</span>작곡 프로젝트</a>
+    <a class="item soon" href="#" title="시제품 미포함 (설계 문서 참조)"><span class="ico">⚙</span>내 스튜디오</a>
+    <div class="spacer"></div>
+    <a class="admin-link" href="admin.html">관리자</a>
+  </nav>
+
+  <main class="main">
+    <div class="main-inner">
+      <header class="hero">
+        <h1 class="page-title">무엇을 만들어 볼까요? <span class="en">What will you create?</span></h1>
+        <p class="page-sub" style="margin:0">음악을 탐색하고, 분석하고, 비교해서 새로운 작곡 아이디어로 발전시키세요.</p>
+      </header>
+
+      <div class="askbox">
+        <textarea placeholder="곡명과 아티스트를 입력하거나, 찾고 싶은 사운드를 설명해 보세요 (예: Nirvana - Smells Like Teen Spirit)"></textarea>
+        <div class="bar">
+          <span class="chip">자료 유형 전체</span>
+          <span class="spacer"></span>
+          <button class="btn primary">검색 시작</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:30px">
+        <span class="chip">곡 분석</span>
+        <span class="chip">사운드 찾기</span>
+        <span class="chip">비교 분석</span>
+        <span class="chip">작곡 아이디어</span>
+      </div>
+
+      <h2 style="font-size:17px;margin:0 0 12px">작업 흐름 <span class="en">Workflow</span></h2>
+      <div class="grid-4" style="margin-bottom:30px">
+        <div class="card tint-coral"><div class="step-num c1">1</div><h4>음악 검색 <span class="en">Search</span></h4><p class="muted">곡을 찾고 5대 차원으로 분석합니다.</p></div>
+        <div class="card tint-mint"><div class="step-num c2">2</div><h4>근거 확인 <span class="en">Evidence</span></h4><p class="muted">FACT / INFERRED 출처를 구분해 확인합니다.</p></div>
+        <div class="card tint-lemon"><div class="step-num c3">3</div><h4>아이디어 구상 <span class="en">Ideate</span></h4><p class="muted">레퍼런스를 비교해 새로운 아이디어를 만듭니다.</p></div>
+        <div class="card tint-lav"><div class="step-num c4">4</div><h4>사운드 구현 <span class="en">Implement</span></h4><p class="muted">내 장비 설정으로 사운드를 재현하고 저장합니다.</p></div>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="row"><h4 style="margin:0">최근 작업 <span class="en">Recent</span></h4><span class="spacer"></span><span class="badge sample">샘플</span></div>
+          <ul style="list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px">
+            <li class="muted">Nirvana · Smells Like Teen Spirit <span class="en">analysis</span></li>
+            <li class="muted">A-ha · Take On Me - 리드 신스 사운드</li>
+            <li class="muted">작곡 프로젝트: 로파이 스케치 v2</li>
+          </ul>
+        </section>
+        <section class="card">
+          <div class="row"><h4 style="margin:0">추천 레퍼런스 <span class="en">Suggested</span></h4><span class="spacer"></span><span class="badge sample">샘플</span></div>
+          <p class="muted" style="margin:14px 0 0">홈에서 바로 이어서 작업할 곡이 여기에 표시됩니다. 실제 추천은 기존 라이브러리 데이터를 기준으로 합니다(연결 단계 이후).</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

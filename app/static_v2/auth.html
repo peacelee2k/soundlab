@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundCraft - 로그인 / 가입</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23ff7fa3'/></svg>">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html">SoundCraft</a>
+</header>
+
+<main class="auth" id="auth-login">
+  <h1>로그인</h1>
+  <p class="sub">저장한 레퍼런스와 작업을 이어서 봅니다.</p>
+  <form id="login-form">
+    <label for="l-email">이메일</label>
+    <input id="l-email" type="email" required autocomplete="email">
+    <label for="l-pw">비밀번호</label>
+    <input id="l-pw" type="password" required autocomplete="current-password">
+    <button class="btn primary" type="submit">로그인</button>
+    <div class="err" id="l-err"></div>
+  </form>
+  <div class="switch">계정이 없나요? <a href="#" id="to-signup">가입하기</a></div>
+</main>
+
+<main class="auth" id="auth-signup" hidden>
+  <h1>가입하기</h1>
+  <p class="sub">이메일 인증 없이 바로 가입됩니다.</p>
+  <form id="signup-form">
+    <label for="s-name">표시 이름</label>
+    <input id="s-name" type="text" required maxlength="40">
+    <label for="s-email">이메일</label>
+    <input id="s-email" type="email" required autocomplete="email">
+    <label for="s-pw">비밀번호 (8자 이상)</label>
+    <input id="s-pw" type="password" required minlength="8" autocomplete="new-password">
+    <button class="btn mint" type="submit">가입하고 시작하기</button>
+    <div class="err" id="s-err"></div>
+  </form>
+  <div class="switch">이미 계정이 있나요? <a href="#" id="to-login">로그인</a></div>
+</main>
+
+<script>
+(function () {
+  function show(which) {
+    document.getElementById('auth-login').hidden = which !== 'login';
+    document.getElementById('auth-signup').hidden = which !== 'signup';
+  }
+  document.getElementById('to-signup').addEventListener('click', function (e) { e.preventDefault(); show('signup'); });
+  document.getElementById('to-login').addEventListener('click', function (e) { e.preventDefault(); show('login'); });
+
+  function post(path, body, errEl) {
+    errEl.textContent = '';
+    return fetch('/api/v2' + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) { errEl.textContent = d.detail || '요청에 실패했습니다.'; return; }
+        location.href = 'index.html';
+      });
+    }).catch(function () { errEl.textContent = '서버에 연결할 수 없습니다.'; });
+  }
+
+  document.getElementById('login-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    post('/auth/login', { email: document.getElementById('l-email').value, password: document.getElementById('l-pw').value }, document.getElementById('l-err'));
+  });
+  document.getElementById('signup-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    post('/auth/signup', {
+      display_name: document.getElementById('s-name').value,
+      email: document.getElementById('s-email').value,
+      password: document.getElementById('s-pw').value
+    }, document.getElementById('s-err'));
+  });
+})();
+</script>
+</body>
+</html>

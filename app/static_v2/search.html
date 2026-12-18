@@ -1,0 +1,76 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundCraft - 음악 검색</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23ff7fa3'/></svg>">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html" data-edit="theme.accent">SoundCraft</a>
+  <nav>
+    <a href="index.html" data-edit="texts.nav.home">홈</a>
+    <a href="search.html" data-edit="texts.nav.search">음악 검색</a>
+    <a href="studio.html" data-edit="texts.nav.studio">사운드 스튜디오</a>
+    <a href="library.html" data-edit="texts.nav.library">내 라이브러리</a>
+    <a href="gears.html">내 장비</a>
+  </nav>
+  <span class="spacer"></span>
+  <div id="user-area"></div>
+</header>
+
+<main class="page">
+  <h1 data-edit="texts.search.title">음악 검색</h1>
+  <p class="sub" data-edit="texts.search.subtitle">곡명과 아티스트를 입력하면 음악 분석 영역별로 정리하고 근거를 함께 보여줍니다.</p>
+
+  <form class="card" id="search-form" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center">
+    <input id="s-title" class="field" placeholder="곡명 (예: Smells Like Teen Spirit)" required>
+    <input id="s-artist" class="field" placeholder="아티스트 (예: Nirvana)" required>
+    <button class="btn primary" type="submit" data-edit="texts.search.button">분석 시작</button>
+  </form>
+  <details class="card" style="margin-top:10px">
+    <summary style="cursor:pointer">내 AI API 키 사용 (선택)</summary>
+    <p class="sub" style="margin:8px 0">키는 이 분석 요청에만 사용되며 서버에 저장되지 않습니다. 키를 입력하지 않으면 서버 기본 키를 쓰며, 이 경우 로그인이 필요합니다.</p>
+    <div style="display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center">
+      <select id="s-provider" class="field">
+        <option value="">서버 기본 (로그인 필요)</option>
+        <option value="pickle">pickle</option>
+        <option value="gemini">Gemini</option>
+        <option value="openai">OpenAI</option>
+        <option value="anthropic">Anthropic</option>
+      </select>
+      <input id="s-apikey" class="field" type="password" autocomplete="off" placeholder="API 키 (제공자 선택 후 입력)">
+    </div>
+  </details>
+  <div class="note" id="s-msg" hidden></div>
+
+  <section id="s-result" style="margin-top:20px"></section>
+  <p class="sub" id="s-empty" data-edit="texts.search.empty" style="margin-top:20px">아직 분석한 곡이 없습니다. 위에서 곡을 검색해 보세요.</p>
+</main>
+
+<!-- 편집 모드 툴바 / 속성 패널 (app.js가 제어) -->
+<div class="edit-bar">
+  <span id="edit-status" class="status">편집 중</span>
+  <button class="btn ghost" id="history-btn">이력</button>
+  <button class="btn ghost" id="discard">변경 취소</button>
+  <button class="btn mint" id="publish">게시</button>
+</div>
+<aside class="inspector" id="inspector">
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <h3>속성</h3>
+    <button class="btn ghost" id="inspector-close" style="height:30px;padding:0 10px">닫기</button>
+  </div>
+  <div style="font-size:12px;color:#a29da8" id="i-label"></div>
+  <div id="i-box"></div>
+</aside>
+<aside class="history" id="history-panel">
+  <h3 style="margin:0 0 10px;font-size:15px">게시 이력</h3>
+  <div id="history-list"></div>
+</aside>
+
+<script src="assets/app.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

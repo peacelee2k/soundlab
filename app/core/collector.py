@@ -1,11 +1,44 @@
 import urllib.request
+import urllib.error
 import urllib.parse
 import json
+import logging
 import re
+import time
 from typing import List, Dict, Optional, Any
 from dataclasses import dataclass, asdict
 
 USER_AGENT = "SoundCraftMusicApp/1.0 (music-analysis-mvp@local)"
+
+log = logging.getLogger(__name__)
+
+# 재시도 정책: 일시 오류만. 403 등 차단은 재시도/우회하지 않는다.
+_RETRYABLE_STATUS = {429, 502, 503, 504}
+_MAX_RETRIES = 2
+_CACHE_TTL = 600  # 초
+_CACHE: Dict[str, Any] = {}
+
+
+def _host(url: str) -> str:
+    return urllib.parse.urlsplit(url).netloc
+
+
+def _retry_after(err: "urllib.error.HTTPError") -> Optional[float]:
+    """Retry-After 헤더(초 단위 숫자)가 있으면 그 값을 쓴다. 최대 10초."""
+    try:
+        value = err.headers.get("Retry-After") if err.headers else None
+        return min(float(value), 10.0) if value else None
+    except (TypeError, ValueError):
+        return None
+
+
+class ExternalServiceError(Exception):
+    """외부 데이터 서버(MusicBrainz, Wikipedia)에 연결하지 못한 경우 (네트워크 단절, 타임아웃, 5xx 등)"""
+
+
+def escape_lucene(text: str) -> str:
+    """MusicBrainz Lucene 쿼리의 큰따옴표/역슬래시를 이스케이프한다 (곡명에 따옴표가 있어도 쿼리가 깨지지 않도록)."""
+    return text.replace("\\", "\\\\").replace('"', '\\"')
 
 @dataclass
 class CollectedFact:
@@ -65,24 +98,61 @@ class MusicDataCollector:
         self.headers = {"User-Agent": USER_AGENT}
 
     def _http_get_json(self, url: str) -> Optional[Dict[str, Any]]:
+        """JSON 조회.
+
+        - 일시 오류(429, 502, 503, 504, 네트워크 오류)만 제한적으로 재시도한다 (최대 2회, 지수 대기, Retry-After 존중).
+        - 403 등 차단 응답은 재시도하지 않는다. 접근 제한을 우회하지 않는다.
+        - 최종 실패는 ExternalServiceError. 응답 파싱 실패만 None.
+        - 같은 URL은 짧게 캐시한다 (외부 API 부하 감소).
+        """
+        now = time.time()
+        cached = _CACHE.get(url)
+        if cached and now - cached[0] < _CACHE_TTL:
+            return cached[1]
+
+        body = None
+        last_error = None
+        for attempt in range(_MAX_RETRIES + 1):
+            try:
+                req = urllib.request.Request(url, headers=self.headers)
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    body = resp.read().decode("utf-8")
+                break
+            except urllib.error.HTTPError as e:
+                last_error = e
+                log.warning("external http %s on %s (attempt %d)", e.code, _host(url), attempt + 1)
+                if e.code not in _RETRYABLE_STATUS or attempt == _MAX_RETRIES:
+                    raise ExternalServiceError(f"HTTP {e.code} from {_host(url)}") from e
+                wait = _retry_after(e) or (1.5 * (2 ** attempt))
+            except Exception as e:  # 네트워크 오류, 타임아웃
+                last_error = e
+                log.warning("external error %s on %s (attempt %d)", type(e).__name__, _host(url), attempt + 1)
+                if attempt == _MAX_RETRIES:
+                    raise ExternalServiceError(f"{type(e).__name__} on {_host(url)}") from e
+                wait = 1.5 * (2 ** attempt)
+            time.sleep(min(wait, 10.0))
+
+        if body is None:
+            raise ExternalServiceError(str(last_error))
         try:
-            req = urllib.request.Request(url, headers=self.headers)
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except Exception:
+            data = json.loads(body)
+        except ValueError:
             return None
+        _CACHE[url] = (time.time(), data)
+        return data
 
     def query_musicbrainz(self, title: str, artist: str) -> Dict[str, Any]:
         """MusicBrainz 오픈 API에서 공식 발매 정보 및 메타데이터 조회"""
         clean_title = re.sub(r'[\(\[\{].*?[\)\]\}]', '', title).strip()
         clean_artist = re.sub(r'[\(\[\{].*?[\)\]\}]', '', artist).strip()
-        query = f'recording:"{clean_title}" AND artist:"{clean_artist}"'
+        # 곡명/아티스트에 따옴표가 있어도 쿼리가 깨지지 않도록 이스케이프
+        query = f'recording:"{escape_lucene(clean_title)}" AND artist:"{escape_lucene(clean_artist)}"'
         encoded_query = urllib.parse.quote(query)
         url = f"https://musicbrainz.org/ws/2/recording?query={encoded_query}&fmt=json&limit=3"
 
         data = self._http_get_json(url)
         if not data or not data.get("recordings"):
-            query = f"recording:{clean_title} AND artist:{clean_artist}"
+            query = f"recording:{escape_lucene(clean_title)} AND artist:{escape_lucene(clean_artist)}"
             url = f"https://musicbrainz.org/ws/2/recording?query={urllib.parse.quote(query)}&fmt=json&limit=3"
             data = self._http_get_json(url)
 
@@ -201,8 +271,19 @@ class MusicDataCollector:
 
     def collect(self, title: str, artist: str) -> TrackContext:
         """MusicBrainz와 Wikipedia를 통합 조회하여 트랙 컨텍스트 생성"""
-        mb = self.query_musicbrainz(title, artist)
-        wiki = self.query_wikipedia(title, artist)
+        mb_error = wiki_error = None
+        try:
+            mb = self.query_musicbrainz(title, artist)
+        except ExternalServiceError as e:
+            mb, mb_error = {"found": False}, e
+        try:
+            wiki = self.query_wikipedia(title, artist)
+        except ExternalServiceError as e:
+            wiki, wiki_error = {"found": False}, e
+
+        # 두 외부 서버 모두 연결 실패 -> 네트워크 문제로 판단하고 상위에서 안내
+        if mb_error and wiki_error:
+            raise ExternalServiceError(f"MusicBrainz: {mb_error} / Wikipedia: {wiki_error}")
 
         facts: List[CollectedFact] = []
         sources: List[str] = []

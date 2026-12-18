@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundCraft 시제품 - AI 음악 검색</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="proto-banner">디자인 검토용 시제품입니다. 아래 분석 내용은 샘플 데이터이며 실제 분석 결과가 아닙니다.</div>
+<div class="shell">
+  <nav class="rail">
+    <div class="logo">SC</div>
+    <a class="item" href="index.html"><span class="ico">⌂</span>홈</a>
+    <a class="item" href="search.html"><span class="ico">⌕</span>AI 음악 검색</a>
+    <a class="item soon" href="#"><span class="ico">✧</span>AI 아이디어</a>
+    <a class="item soon" href="#"><span class="ico">▤</span>레퍼런스 리더</a>
+    <a class="item" href="sound-studio.html"><span class="ico">◎</span>사운드 스튜디오</a>
+    <a class="item soon" href="#"><span class="ico">❖</span>내 레퍼런스</a>
+    <a class="item soon" href="#"><span class="ico">♫</span>작곡 프로젝트</a>
+    <a class="item soon" href="#"><span class="ico">⚙</span>내 스튜디오</a>
+    <div class="spacer"></div>
+    <a class="admin-link" href="admin.html">관리자</a>
+  </nav>
+
+  <aside class="panel">
+    <h3>검색 기록 <span class="en">History</span></h3>
+    <a class="hist-item" href="#">Smells Like Teen Spirit<small>Nirvana · 샘플</small></a>
+    <a class="hist-item" href="#">Take On Me<small>A-ha · 샘플</small></a>
+    <a class="hist-item" href="#">Billie Jean<small>Michael Jackson · 샘플</small></a>
+    <h3>저장한 레퍼런스 <span class="en">Saved</span></h3>
+    <div class="empty">아직 저장한 곡이 없습니다 (샘플).</div>
+  </aside>
+
+  <main class="main">
+    <div class="main-inner">
+      <div class="sample-note">
+        <span class="badge sample">샘플</span>
+        <span>아래 결과는 화면 구성 검토를 위한 예시입니다. 실제 검색 기능은 이 시제품에 연결되어 있지 않습니다.</span>
+      </div>
+
+      <h1 class="page-title">AI 음악 검색 <span class="en">AI Music Search</span></h1>
+      <p class="page-sub">곡을 검색하면 5대 차원으로 분석하고, 근거 자료를 함께 보여 줍니다.</p>
+
+      <section class="askbox">
+        <div class="search-fields">
+          <input class="field" value="Smells Like Teen Spirit" aria-label="곡명">
+          <input class="field" value="Nirvana" aria-label="아티스트">
+          <button class="btn primary">분석 시작</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <span class="chip">영문 표기 권장</span>
+          <span class="chip">AI에게 추가 질문</span>
+          <span class="spacer"></span>
+          <span class="cite">무료 검색 횟수 표시 위치 (미정)</span>
+        </div>
+      </section>
+
+      <div class="row" style="margin:6px 0 18px">
+        <span class="badge fact">FACT 검증된 사실</span>
+        <span class="badge inferred">INFERRED AI 추정</span>
+        <span class="badge unverified">UNVERIFIED 미확인</span>
+      </div>
+
+      <div class="split-side">
+        <div class="stack">
+          <section class="card">
+            <div class="row">
+              <div>
+                <div style="font-size:20px;font-weight:800">Smells Like Teen Spirit <span class="en">Nirvana · 1991 · 샘플</span></div>
+                <div class="muted" style="margin-top:4px">장르: Grunge, Alternative Rock</div>
+              </div>
+              <span class="spacer"></span>
+              <button class="btn sm">라이브러리에 저장</button>
+            </div>
+          </section>
+
+          <section class="grid-2">
+            <article class="card dim-card">
+              <div class="head"><span class="dim-title">화성 <span class="en">Harmony</span></span></div>
+              <ul>
+                <li><div class="row"><span class="badge fact">FACT</span></div>조성: F 마이너 계열로 분석된 샘플 항목<div class="cite">출처: 샘플 출처 A</div></li>
+                <li><div class="row"><span class="badge inferred">INFERRED</span></div>코드 진행: 파워 코드 중심의 단순 진행 (추정)<div class="cite">근거: 샘플 청취 분석</div></li>
+                <li><div class="row"><span class="badge unverified">UNVERIFIED</span></div>전조 여부: 확인되지 않음</li>
+              </ul>
+            </article>
+            <article class="card dim-card">
+              <div class="head"><span class="dim-title">리듬 <span class="en">Rhythm</span></span></div>
+              <ul>
+                <li><div class="row"><span class="badge fact">FACT</span></div>템포: 샘플 값 (공식 데이터 기준)<div class="cite">출처: 샘플 출처 B</div></li>
+                <li><div class="row"><span class="badge inferred">INFERRED</span></div>그루브: 스트레이트 8비트 추정</li>
+                <li><div class="row"><span class="badge unverified">UNVERIFIED</span></div>세부 드럼 패턴: 미확인</li>
+              </ul>
+            </article>
+            <article class="card dim-card">
+              <div class="head"><span class="dim-title">악기 구성 <span class="en">Instruments</span></span></div>
+              <ul>
+                <li><div class="row"><span class="badge fact">FACT</span></div>편성: 샘플 밴드 편성 (기타, 베이스, 드럼, 보컬)</li>
+                <li><div class="row"><span class="badge inferred">INFERRED</span></div>메인 기타: 디스토션 중심 사운드 (추정)</li>
+              </ul>
+            </article>
+            <article class="card dim-card">
+              <div class="head"><span class="dim-title">사운드 질감 <span class="en">Sound Texture</span></span></div>
+              <ul>
+                <li><div class="row"><span class="badge inferred">INFERRED</span></div>음색: 거친 중역 중심, 어두운 톤 (추정)</li>
+                <li><div class="row"><span class="badge inferred">INFERRED</span></div>다이내믹스: 조용한 벌스와 강한 코러스 대비 (추정)</li>
+              </ul>
+            </article>
+            <article class="card dim-card" style="grid-column: 1 / -1">
+              <div class="head"><span class="dim-title">프로덕션 <span class="en">Production</span></span></div>
+              <ul>
+                <li><div class="row"><span class="badge fact">FACT</span></div>녹음 스튜디오: 샘플 스튜디오명 (출처 확인 필요 표시 예시)<div class="cite">출처: 샘플 출처 C</div></li>
+                <li><div class="row"><span class="badge unverified">UNVERIFIED</span></div>믹스 엔지니어: 확인되지 않음</li>
+              </ul>
+            </article>
+          </section>
+
+          <section class="card">
+            <div class="row"><h4 style="margin:0">대표 사운드 <span class="en">Key Sounds</span></h4><span class="spacer"></span><span class="badge sample">샘플</span></div>
+            <div class="grid-2" style="margin-top:14px">
+              <div class="card sound-card">
+                <div class="row"><b>메인 디스토션 기타</b><span class="spacer"></span><span class="badge inferred">INFERRED</span></div>
+                <div class="meta">벌스/코러스 리프 · 샘플 설명</div>
+                <a class="btn sm" href="sound-studio.html" style="align-self:flex-start">내 장비로 사운드 구현하기</a>
+              </div>
+              <div class="card sound-card">
+                <div class="row"><b>드럼 룸 사운드</b><span class="spacer"></span><span class="badge unverified">UNVERIFIED</span></div>
+                <div class="meta">녹음 공간감 · 샘플 설명</div>
+                <a class="btn sm" href="sound-studio.html" style="align-self:flex-start">내 장비로 사운드 구현하기</a>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="card evidence">
+          <h4 style="margin-top:0">근거 자료 <span class="en">Evidence</span></h4>
+          <p class="muted" style="font-size:13px">각 항목의 출처를 여기서 확인합니다. 아래는 샘플입니다.</p>
+          <div class="src"><b>샘플 출처 A · 음악 데이터베이스</b><span class="cite">FACT 연결 항목: 화성 1</span></div>
+          <div class="src"><b>샘플 출처 B · 발매 정보 문서</b><span class="cite">FACT 연결 항목: 리듬 1</span></div>
+          <div class="src"><b>샘플 출처 C · 프로덕션 기사</b><span class="cite">FACT 연결 항목: 프로덕션 1</span></div>
+          <div class="row" style="margin-top:14px"><button class="btn sm">AI에게 추가 질문</button></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

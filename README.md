@@ -1,143 +1,178 @@
-# 🎵 SoundCraft MVP
+# SoundCraft — AI 음악 분석 및 맞춤형 사운드 제작 도우미
 
-> **음악의 특징을 분석하고, 내가 가진 악기·DAW·플러그인으로 원하는 사운드를 직접 구현할 수 있도록 돕는 개인용 웹앱**
+곡명과 아티스트로 음악을 공개 자료 기반으로 분석하고, 사용자가 가진 장비(Guitar Rig, Ableton Live, Kurzweil PC3 및 직접 등록한 장비)로 비슷한 사운드를 만들 수 있도록 AI 추천 시작값과 단계별 조정 방법을 제공하는 로컬 웹앱입니다.
 
----
+![SoundCraft 음악 검색 및 분석 화면](docs/screenshots/01_search.png)
 
-## 📌 1. 프로젝트 개요 및 핵심 기능
-
-SoundCraft는 음악을 듣고 특정 악기의 매력적인 사운드(예: 거친 그런지 퍼즈 기타, 80년대 신스 브라스 등)를 재현하고 싶을 때, 사용자가 실제 보유한 기본 장비(무료/라이트 버전)의 파라미터를 정확히 조작할 수 있도록 돕는 지능형 웹 애플리케이션입니다.
-
-### 🌟 핵심 기능
-1. **음악 검색 및 5대 다차원 분석**:
-   - 곡명과 아티스트를 입력하면 **MusicBrainz** 및 **Wikipedia**에서 공식 메타데이터(프로듀서, 스튜디오, 발매일 등)를 실시간 직수집합니다.
-   - **화성(Harmony), 리듬(Rhythm), 악기(Instrument), 사운드(Sound Texture), 프로덕션(Production)**을 분석합니다.
-   - 확인된 사실(`[FACT]`), 음악 이론/관행 기반 AI 추정(`[INFERRED]`), 미확인(`[UNVERIFIED]`)을 명확히 구분 표기합니다.
-2. **대표 사운드(Key Sounds) 추출**:
-   - 트랙의 시그니처 톤을 담당하는 대표 사운드(예: 코러스 퍼즈 일렉트릭 기타)를 자동 도출합니다.
-3. **내 장비 맞춤 사운드 구현 레시피**:
-   - **Guitar Rig 7 Player (무료 버전)**: 유료 모델링 대신 Skreamer 오버드라이브로 Jump(JCM800) 진공관 앰프를 푸시하여 두터운 퍼즈 사운드 합성
-   - **Ableton Live 12 Lite**: 내장 `Saturator`(Sinoid Fold 커브) + `Auto Filter`(5.2kHz LP)로 하드웨어 Fuzz와 캐비닛 롤오프 에뮬레이션
-   - **Kurzweil PC3**: 내장 롬 기타(#169) + KDFX `Parametric Overdrive` + 물리 슬라이더 1~4번 실시간 매핑
-4. **시각적인 따라 만들기 UI (Visual Walkthrough)**:
-   - 복잡한 줄글 대신 **Step 1~5 신호 체인 블록**과 **270도 회전 SVG 오디오 노브**로 직관적 가이드 제공
-   - 노브/파라미터 클릭 시 [기능, 목적, 소리의 변화, 조절 팁]을 보여주는 **파라미터 인스펙터** 탑재
-   - 실제 소프트웨어 화면과 혼동되지 않도록 `[설명용 인터랙티브 가이드 다이어그램]` 배지 명시
-5. **원클릭 사운드 피드백 튜닝 (Smart Tuning Assistant)**:
-   - "소리가 너무 날카로워요", "저음이 뭉개져요", "서스테인이 부족해요", "공간감이 부족해요" 버튼 클릭 시 화면의 노브가 실시간으로 자동 보정 회전
+> 대표 이미지: 음악 검색 결과 화면. 근거 상태(FACT / INFERRED / UNVERIFIED)와 출처를 함께 표시합니다.
 
 ---
 
-## 🏗️ 2. 기술 스택 및 구조
+## 1. 프로젝트 개요
 
-- **백엔드**: Python 3.14 + FastAPI + Uvicorn
-- **프런트엔드**: HTML5 + Vanilla JS + CSS3 (다크 스튜디오 랙 테마, SVG 오디오 노브)
-- **데이터 크롤링**: MusicBrainz REST API + Wikipedia API (검색엔진 경유 차단 회피 직수집 파이프라인)
-- **AI 멀티 브리지**: Google Gemini, OpenAI, Anthropic Claude 지원 (+ 오프라인 팩트 기반 정밀 분석 엔진 내장)
-- **테스트 & 자동화**: Python Playwright (Google Chrome 채널 E2E 자동화)
-- **형상 관리**: Git (`main` 브랜치)
+SoundCraft는 세 가지 흐름으로 구성됩니다.
 
-### 폴더 구조
+1. **음악 검색 및 AI 분석**: 곡명·아티스트를 검색하면 MusicBrainz, Wikipedia 등 공개 자료를 수집하고, AI가 음악 분석 영역별 내용을 정리합니다. 각 항목에는 근거 상태와 출처를 붙입니다.
+2. **내 장비 등록**: 보유한 악기, DAW, 플러그인 이름을 입력하면 AI가 모듈과 파라미터 초안을 조사합니다. 사용자가 초안을 확인한 뒤에만 저장합니다.
+3. **AI 사운드 구현**: 원하는 사운드를 설명하고 장비를 고르면, 허용 목록과 범위를 통과한 추천 시작값을 제안합니다. 노브를 직접 조작하고 피드백을 주면서 값을 다듬고, 결과를 라이브러리에 저장합니다.
+
+## 2. 개발 배경 및 문제의식
+
+- 좋아하는 곡의 사운드를 재현하려면 악기, 이펙트, 설정값을 모두 알아야 하지만, 대부분의 자료는 "어떤 소리인지"만 설명하고 "어떤 장비의 어떤 값인지"는 알려 주지 않습니다.
+- 자료는 흩어져 있고, AI가 생성한 설명에는 근거가 없는 주장이 섞이기 쉽습니다.
+- SoundCraft는 **근거 등급을 구분해서 보여주는 것**을 핵심 원칙으로 삼았습니다. 확인된 사실, 추정, 미확인을 섞지 않습니다.
+
+## 3. 기존 서비스와의 차별성
+
+| 구분 | 일반 음악 정보 서비스 | 사운드 레시피 자료 | SoundCraft |
+| :--- | :--- | :--- | :--- |
+| 곡 정보 | 앨범·크레딧 중심 | 없음 또는 제한적 | 공개 자료 수집 후 분석 |
+| 근거 표시 | 대체로 없음 | 제작자 주장 | 항목별 FACT / INFERRED / UNVERIFIED와 출처 |
+| 사용자 장비 반영 | 없음 | 특정 장비 고정 | 허용 목록 장비 + 사용자 등록 장비(조사 후 확인) |
+| 설정값 | 없음 | 원곡 설정으로 오인하기 쉬움 | "원곡 설정 아님" 라벨로 AI 추천 시작값 명시 |
+
+## 4. 주요 기능 및 실제 사용 흐름
+
+| 단계 | 화면 | 동작 |
+| :--- | :--- | :--- |
+| ① 검색·분석 | `음악 검색` (`search.html`) | 곡명·아티스트 입력 → 자료 수집 → 분석 카드, 공식 크레딧, 대표 사운드 표시 |
+| ② 장비 등록 | `내 장비` (`gears.html`) | 장비 이름 입력 → AI 조사 → 모듈·파라미터 초안(근거 포함) 확인 → 체크 후 저장 / 목록 조회 / 삭제 |
+| ③ 사운드 구현 | `사운드 스튜디오` (`studio.html`) | 장비 선택 → 신호 체인 모듈 선택 → 노브 조작 / 피드백 4종 → AI 추천 시작값 생성 → 저장 |
+| ④ 보관 | `내 라이브러리` (`library.html`) | 저장한 곡·사운드·수정값 조회, 메모, 엑셀 내보내기 |
+
+**시연 순서(약 2~3분)**: 홈 → 음악 검색(Billie Jean) → 대표 사운드 "이 사운드 스튜디오에서 구현" → AI 추천 시작값 생성 → 노브 조작 및 피드백 → 저장 → 내 장비에서 장비 조사 → 초안 확인 → 저장 → 라이브러리 확인
+
+## 5. Agentic AI 활용 방식
+
+SoundCraft의 AI 기능은 **정해진 단계를 따르는 파이프라인**입니다. 스스로 목표를 세우고 도구를 골라 반복 실행하는 자율 에이전트가 아닙니다. 아래는 코드에 근거한 실제 동작입니다.
+
+### 5.1 곡 분석 (`app/core/analyzer.py`, `app/core/collector.py`)
+- **도구 호출(고정):** MusicBrainz, Wikipedia 공개 API를 조회합니다. 같은 URL은 10분간 캐시합니다. 429·5xx는 최대 2회 재시도합니다.
+- **AI 판단:** 수집한 자료를 프롬프트에 넣고 분석 영역별 내용과 근거 상태를 JSON으로 받습니다.
+- **검증:** 응답 JSON을 Pydantic 모델(`app/core/models.py`, `app/core/analysis_schema.py`)로 검사합니다. 자료에 없는 음악 항목은 빈 내용과 UNVERIFIED로 두며, 추측으로 채우지 않습니다(`tests/test_fallback_no_guess.py`).
+
+### 5.2 장비 조사 (`app/core/gear_research.py`)
+- **도구 호출:** AI에게 제조사, 모델, 모듈, 파라미터 초안을 요청합니다. 제공자는 피클 게이트웨이만 허용합니다.
+- **AI 판단:** 장비 구조에 대한 초안을 생성합니다. 확실하지 않은 범위는 비워 두도록 지시합니다.
+- **검증 1 (규칙):** 근거 URL이 없고 근거 문장도 없는 파라미터는 제외합니다. URL 형식이 잘못되면 추정으로 낮춥니다.
+- **검증 2 (본문 확인):** `verify_evidence_urls`가 verified 근거 URL을 실제로 열어, 파라미터 이름이 본문에 있는지 확인합니다. 열 수 없거나 이름이 없으면 추정으로 낮춥니다.
+- **사람의 확인:** 초안은 저장되지 않습니다. 사용자가 항목을 보고 확인 체크를 한 뒤에만 `POST /api/gears`로 저장합니다.
+- **잘린 응답 복구:** 출력 길이 제한으로 JSON이 잘리면, 닫힌 모듈 단위만 살립니다(`_salvage_json`).
+
+### 5.3 AI 추천 시작값 (`app/core/recipe_generator.py`, `app/core/recipe_validator.py`)
+- **AI 판단:** 사운드 설명을 바탕으로 허용 목록 안의 모듈과 파라미터 값을 제안합니다.
+- **검증 (가장 중요):** `validate_recipe`가 장비 허용 목록(`gear_whitelist.py`), 숫자 범위, 선택값(enum)을 확인합니다. 통과한 값만 채택하고, 탈락 항목은 사유와 함께 "제외된 항목"으로 보여 줍니다.
+- **결과 상태:** `ready`(모두 통과), `partial`(일부 통과, 안내 표시), `error`(통과 항목 없음)로 구분합니다.
+- **라벨:** 결과에는 항상 "AI 추천 시작값"과 "원곡 설정 아님"을 표시합니다.
+
+### 5.4 AI가 하지 않는 것
+- 원곡의 실제 설정값을 알아내지 않습니다.
+- 사용자 승인 없이 장비를 저장하지 않습니다.
+- 허용 목록 밖의 장비나 파라미터를 만들지 않습니다.
+- 음향적 품질을 보장하지 않습니다. 추천값은 출발점이며 사용자가 직접 들어 보고 조정해야 합니다.
+
+## 6. 시스템 구조와 기술 스택
+
 ```text
-C:\Antigravity\261113\
-├── app/
-│   ├── main.py                # FastAPI 웹 애플리케이션 진입점
-│   ├── config.py              # 환경 설정 및 API 키 로더
-│   ├── api/
-│   │   ├── search.py          # 음악 검색 & 5대 분석 API
-│   │   └── recipe.py          # 사운드 레시피 & 실시간 튜닝 API
-│   ├── core/
-│   │   ├── collector.py       # 비차단 팩트 수집기 (MusicBrainz & Wikipedia)
-│   │   ├── analyzer.py        # 멀티 LLM 브리지 및 5대 분석 엔진
-│   │   ├── gear_mapper.py     # 3대 장비 레시피 생성 및 피드백 튜닝 엔진
-│   │   └── models.py          # Pydantic 데이터 모델
-│   └── static/                # 웹 프런트엔드 리소스
-│       ├── index.html         # 통합 웹앱 단일 페이지 (SPA)
-│       ├── css/style.css      # 스튜디오 랙 디자인
-│       └── js/
-│           ├── knob.js        # 인터랙티브 SVG 오디오 노브 컴포넌트
-│           └── app.js         # 프런트엔드 비동기 통신 및 조작 스크립트
-├── docs/
-│   ├── PROJECT_PLAN.md        # 프로젝트 전체 기획서
-│   └── GEAR_SPECS.md          # 3대 장비 허용 기능 화이트리스트 명세
-├── worklogs/
-│   └── 2026-11-13/            # 일자별 작업 일지 및 검증 결과 보고서
-│       ├── worklog.md         # 0~4단계 누적 작업 일지
-│       ├── test_results_phase1.md # 1단계 테스트 결과
-│       ├── test_results_phase2.md # 2단계 테스트 결과
-│       ├── test_results_phase3.md # 3단계 테스트 결과
-│       └── test_results_phase4.md # 4단계 테스트 결과
-├── tests/
-│   ├── test_analyzer.py       # 음악 분석 단위 테스트
-│   ├── test_gear_mapper.py    # 장비 매퍼 단위 테스트
-│   ├── test_ui.py             # 시각 UI E2E 테스트
-│   └── test_integration.py    # 전체 통합 E2E 테스트
-├── PROJECT_HANDOFF.md         # 작업 상태 인수인계 문서
-├── README.md                  # 본 문서
-├── run_app.py                 # 웹앱 원클릭 실행 스크립트
-├── main_cli.py                # CLI 실행 스크립트
-├── .env.example               # 환경변수 템플릿
-└── .gitignore                 # Git 제외 설정
+브라우저 (정적 HTML/JS, static_v2)
+   │  fetch (쿠키 세션)
+   ▼
+FastAPI (app/main.py)
+ ├─ /api/search          곡 분석 (collector → analyzer → 검증)
+ ├─ /api/gears           장비 등록·조회·삭제, /research 조사
+ ├─ /api/recipe          레거시 Fuzz 레시피 (스튜디오 기본 체인)
+ ├─ /api/v2              인증, 분석 저장, 사운드 레시피, AI 추천, 사이트 편집
+ └─ /api/library         저장, 목록, 메모, 엑셀 (로컬 전용, 아래 한계 참고)
+   │
+   ▼
+SQLite (data/soundcraft.db)  tracks, saved_recipes, param_overrides,
+                             gear_profiles/modules/params, v2_users, v2_sessions ...
+외부: MusicBrainz, Wikipedia (자료 수집), 피클 게이트웨이 (AI)
 ```
 
----
+- **백엔드:** Python, FastAPI, Pydantic, SQLite, openpyxl(엑셀), requests
+- **프론트엔드:** 정적 HTML, 바닐라 JavaScript, CSS (프레임워크 없음)
+- **테스트:** unittest, Playwright(Chrome 채널) E2E
 
-## 🚀 3. 빠른 시작 가이드 (Getting Started)
+## 7. 개발 과정 및 구현 결과
 
-### 3.1 웹앱 실행 (권장)
-터미널에서 아래 명령을 실행합니다:
+| 단계 | 내용 | 상태 |
+| :--- | :--- | :--- |
+| 0 | 기획, 환경 점검, 작업 원칙 수립 | 완료 |
+| 1 | 자료 수집, 음악 분석 모델, AI 분석 엔진 | 완료 |
+| 2 | 장비 허용 목록, Fuzz 레시피, 피드백 튜닝 | 완료 |
+| 3 | FastAPI 서버, 스튜디오 UI, 노브 조작 | 완료 (이후 v2 화면으로 교체) |
+| 4 | 곡 검색 → 분석 → 사운드 구현 연결 | 완료 |
+| 5 | 편집 저장, 라이브러리, 엑셀 | 완료 |
+| 6 | AI 추천 시작값 생성·검증 | 완료 (기존 3종 장비) |
+| 7 | 장비 등록 화면, 조사 결과 확인 후 저장 | 완료 (이번 제출) |
+
+- 자동 테스트: 224개 실행, 전체 통과 (2026-12-18). 외부 API 장애 시 간헐 실패 가능.
+- 장비 등록 화면: 브라우저 검증 15개 항목 통과 (모킹된 AI 응답 사용, 임시 DB).
+
+## 8. 실행 방법
+
+요구 사항: Windows, Python 3.10 이상 (3.14에서 확인), Chrome (E2E 테스트 시).
+
 ```bash
+python -m pip install -r requirements.txt
+copy .env.example .env        # AI 키를 입력 (선택: 키가 없으면 AI 기능만 제한)
 python run_app.py
 ```
-실행 후 웹 브라우저에서 아래 주소로 접속합니다:
-👉 **`http://127.0.0.1:8000`**
 
-- 상단 검색창에 곡명과 아티스트를 입력하거나, **빠른 테스트 샘플 칩(Nirvana, A-ha, Michael Jackson)**을 클릭하면 즉시 분석 결과가 표시됩니다.
-- 대표 사운드 카드에서 **`[🎛️ 내 장비로 사운드 구현하기]`**를 클릭하면 노브 조작 랙이 열립니다.
+브라우저에서 `http://127.0.0.1:8000` 접속. Windows는 `run.bat`을 더블클릭해도 됩니다.
+포트를 바꾸려면 `SOUNDCRAFT_PORT=8010 python run_app.py`처럼 지정합니다.
 
-### 3.2 CLI 터미널 모드로 실행
+**AI 키 설정 (`.env`)**
+- `AI_PROVIDER`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`
+- 장비 조사와 AI 추천에는 `PICKLE_API_KEY`, `PICKLE_BASE_URL`이 쓰입니다.
+- `.env`는 Git에 올리지 않습니다. 실제 키 값은 저장소에 없습니다.
+
+**테스트**
 ```bash
-# 1. 특정 곡 음악 분석 실행
-python main_cli.py --title "Smells Like Teen Spirit" --artist "Nirvana"
-
-# 2. 특정 장비의 퍼즈 기타 레시피 확인
-python main_cli.py --recipe fuzz --gear guitar_rig
-
-# 3. 피드백 튜닝 적용 결과 확인
-python main_cli.py --recipe fuzz --gear guitar_rig --feedback too_harsh
+python -m unittest discover -s tests -p "test_*.py"
 ```
+E2E 테스트는 Playwright와 Chrome이 필요합니다. MusicBrainz, Wikipedia 장애 시 일부 테스트가 간헐적으로 실패할 수 있습니다.
+
+## 9. 핵심 기능 스크린샷
+
+| 화면 | 파일 | 설명 |
+| :--- | :--- | :--- |
+| 음악 검색 | `docs/screenshots/01_search.png` | 분석 카드, 근거 배지, 출처 |
+| 내 장비 | `docs/screenshots/02_gears.png` | AI 조사 초안, 근거, 저장 확인 |
+| 사운드 스튜디오 | `docs/screenshots/03_studio.png` | 신호 체인, 노브, AI 추천 시작값 |
+
+> 스크린샷은 `docs/screenshots/`에 저장되어 있습니다. 시연용 예시 데이터는 실제 AI 응답과 구분되도록 화면에 명시합니다.
+
+## 10. 현재 구현 범위와 한계
+
+**구현됨**
+- 곡 검색과 근거 표시가 있는 분석 화면
+- 장비 조사 → 초안 확인 → 저장·조회·삭제 (내 장비 화면)
+- 스튜디오 노브 조작, 피드백 4종, 저장
+- AI 추천 시작값 생성 (허용 목록·범위 검증 후 표시)
+- 라이브러리 조회, 메모, 엑셀 내보내기
+
+**한계**
+- **AI 추천은 기존 3종 장비(Guitar Rig, Ableton, Kurzweil)만 사용합니다.** 사용자가 등록한 장비는 아직 추천 엔진에 연결되지 않습니다. 검증 목록이 정적 파일(`gear_whitelist.py`)에 묶여 있기 때문입니다.
+- 사운드 레시피의 실제 값은 `fuzz_chorus_guitar`만 준비되어 있습니다. 나머지 사운드는 값이 비어 있습니다(`unset`).
+- AI 추천값의 음향적 적절성은 검증되지 않았습니다. 일부 노브 범위는 매뉴얼로 확인되지 않은 추정치입니다.
+- **라이브러리 API(`/api/library/*`)에는 로그인 검사가 없습니다.** 로컬 단일 사용자 환경에서만 사용하세요. 장비 API는 로그인 검사가 있습니다.
+- 장비 조사는 외부 AI 호출이 필요하며, 응답 시간이 30초 정도 걸릴 수 있습니다.
+- 공개 배포는 하지 않았습니다. 인증 보강과 AI 호출 제한이 먼저 필요합니다.
+
+## 11. 향후 발전 방향
+
+- 사용자 등록 장비를 AI 추천 엔진의 허용 목록으로 연결 (검증 구조 변경 필요)
+- 라이브러리 API 인증과 사용자별 데이터 분리
+- 대표 사운드별 레시피 값 추가와 실제 장비 기준 검증
+- AI 호출 횟수 제한과 읽기 전용 데모 배포
+- 공식 크레딧 자료원 확장(Discogs 등, 토큰 발급 후)
 
 ---
 
-## ⚙️ 4. 환경 변수 설정 (`.env`)
+## 관련 문서
 
-SoundCraft는 자체 내장된 정밀 휴리스틱 엔진 덕분에 **외부 API 키가 없어도 모든 분석과 사운드 레시피 기능이 100% 정상 작동**합니다.  
-원하는 경우 외부 LLM API(Gemini, OpenAI, Claude)를 연동할 수 있습니다:
-
-1. `.env.example` 파일을 복사하여 `.env` 파일을 생성합니다.
-2. 사용할 제공자의 API 키를 입력합니다:
-   ```env
-   GEMINI_API_KEY=your_gemini_api_key_here
-   OPENAI_API_KEY=your_openai_api_key_here
-   ANTHROPIC_API_KEY=your_anthropic_api_key_here
-   AI_PROVIDER=gemini
-   ```
-> ⚠️ **주의:** `.env` 파일은 사용자 고유의 비밀키가 포함되므로 Git 저장소에 커밋하거나 외부에 업로드하지 마십시오 (`.gitignore`에 등록됨).
-
----
-
-## 🧪 5. 자동화 테스트 실행
-
-```bash
-# 1. 1단계 음악 분석 단위 테스트
-python tests/test_analyzer.py
-
-# 2. 2단계 장비 매퍼 단위 테스트
-python tests/test_gear_mapper.py
-
-# 3. 3단계 웹 UI E2E 테스트 (Playwright)
-python tests/test_ui.py
-
-# 4. 4단계 검색-구현 전체 통합 E2E 테스트
-python tests/test_integration.py
-```
+- `docs/USER_MANUAL.md`: 사용자 매뉴얼
+- `docs/GEAR_SPECS.md`: 장비 기능 허용 목록 명세
+- `PROJECT_HANDOFF.md`: 인수인계 문서

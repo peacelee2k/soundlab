@@ -1,0 +1,110 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundCraft - 사운드 스튜디오</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23ff7fa3'/></svg>">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html" data-edit="theme.accent">SoundCraft</a>
+  <nav>
+    <a href="index.html" data-edit="texts.nav.home">홈</a>
+    <a href="search.html" data-edit="texts.nav.search">음악 검색</a>
+    <a href="studio.html" data-edit="texts.nav.studio">사운드 스튜디오</a>
+    <a href="library.html" data-edit="texts.nav.library">내 라이브러리</a>
+    <a href="gears.html">내 장비</a>
+  </nav>
+  <span class="spacer"></span>
+  <div id="user-area"></div>
+</header>
+
+<main class="page">
+  <h1 data-edit="texts.studio.title">사운드 스튜디오</h1>
+  <p class="sub" data-edit="texts.studio.subtitle">신호 체인 모듈을 고르고 노브로 값을 조정합니다. 값은 샘플 기준 가이드입니다.</p>
+
+  <div class="row" style="margin-bottom:14px">
+    <label style="font-weight:700;font-size:14px;color:#6b6572">장비</label>
+    <select id="gear" class="field" style="width:auto;height:40px;padding:0 14px">
+      <option value="guitar_rig">Guitar Rig</option>
+      <option value="ableton">Ableton</option>
+      <option value="kurzweil">Kurzweil</option>
+    </select>
+    <span class="spacer"></span>
+    <button class="btn mint" id="load-recipe" data-edit="texts.studio.button">레시피 불러오기</button>
+  </div>
+  <div class="note" id="g-msg" hidden></div>
+
+  <h2 style="font-size:17px;margin:18px 0 10px">신호 체인</h2>
+  <div class="chain" id="chain"></div>
+
+  <div id="save-bar"></div>
+
+  <div class="grid-2" style="margin-top:18px">
+    <section class="card">
+      <h4 id="m-name" style="margin:0 0 4px">모듈을 선택하세요</h4>
+      <p class="sub" id="m-type" style="margin:0 0 12px;font-size:13px"></p>
+      <div id="m-params"></div>
+    </section>
+    <section class="card">
+      <h4 style="margin:0 0 8px">튜닝 순서</h4>
+      <ol id="tune-order" style="margin:0;padding-left:20px;color:#6b6572;font-size:14px"></ol>
+      <h4 style="margin:18px 0 8px">조정 메모</h4>
+      <ul id="notes" style="margin:0;padding-left:20px;color:#6b6572;font-size:14px"></ul>
+      <h4 style="margin:18px 0 8px">소리 피드백</h4>
+      <p class="cite" style="margin:0 0 8px">들어 보고 느낌을 고르면 체인 값을 자동으로 조정합니다.</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn ghost sm" type="button" data-fb="too_harsh">소리가 너무 날카로움</button>
+        <button class="btn ghost sm" type="button" data-fb="too_muddy">저음이 뭉개짐</button>
+        <button class="btn ghost sm" type="button" data-fb="lacks_sustain">서스테인이 부족함</button>
+        <button class="btn ghost sm" type="button" data-fb="too_dry">공간감이 부족함</button>
+      </div>
+      <div class="cite" id="fb-notes" style="margin-top:8px" hidden></div>
+    </section>
+  </div>
+
+  <section class="card" id="ai-card" style="margin-top:18px">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <h3 style="margin:0;font-size:17px">AI 추천 시작값 <span class="badge fact" style="margin-left:6px">AI 추천</span></h3>
+      <span class="cite">장비: <b id="ai-gear-label"></b></span>
+    </div>
+    <p class="cite" style="margin:6px 0 10px">
+      원하는 사운드를 설명하면 보유 장비로 비슷하게 만들 추천 시작값을 제안합니다.
+      원곡에서 실제로 쓰인 설정이 아닙니다. 제안 값은 허용 목록과 범위를 통과한 항목만 표시합니다.
+    </p>
+    <textarea id="ai-desc" class="field" maxlength="1000" placeholder="예: 따뜻하고 살짝 찌그러진 베이스, 저역은 남기고 고역만 부드럽게" style="height:auto;min-height:72px;border-radius:14px;padding:10px 14px"></textarea>
+    <div class="row" style="justify-content:space-between;margin-top:8px;flex-wrap:wrap;gap:8px">
+      <span class="cite" id="ai-count">0 / 1000</span>
+      <button class="btn mint" id="ai-generate" type="button">추천 값 생성</button>
+    </div>
+    <div class="note" id="ai-msg" hidden></div>
+    <div id="ai-result"></div>
+  </section>
+</main>
+
+<div class="edit-bar">
+  <span id="edit-status" class="status">편집 중</span>
+  <button class="btn ghost" id="history-btn">이력</button>
+  <button class="btn ghost" id="discard">변경 취소</button>
+  <button class="btn mint" id="publish">게시</button>
+</div>
+<aside class="inspector" id="inspector">
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <h3>속성</h3>
+    <button class="btn ghost" id="inspector-close" style="height:30px;padding:0 10px">닫기</button>
+  </div>
+  <div style="font-size:12px;color:#a29da8" id="i-label"></div>
+  <div id="i-box"></div>
+</aside>
+<aside class="history" id="history-panel">
+  <h3 style="margin:0 0 10px;font-size:15px">게시 이력</h3>
+  <div id="history-list"></div>
+</aside>
+
+<script src="assets/app.js"></script>
+<script src="assets/studio.js"></script>
+<script src="assets/ai_recipe.js"></script>
+</body>
+</html>

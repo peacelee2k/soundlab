@@ -25,3 +25,10 @@ Thumbs.db
 # Playwright
 .playwright/
 test-results/
+
+# 제출 제외: 조사 산출물, DB 백업
+docs/benchmark/
+data/backup_*/
+tests/ai_recipe_preview*.html
+tests/ai_recipe_preview*.png
+tests/library_ui_screenshot.png
