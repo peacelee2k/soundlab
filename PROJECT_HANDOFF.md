@@ -1,16 +1,31 @@
-# SoundCraft 프로젝트 인수인계 문서 (PROJECT_HANDOFF.md)
+# SoundLab 프로젝트 인수인계 문서 (PROJECT_HANDOFF.md)
 
 > **최종 갱신일:** 2026-12-18
 > **프로젝트 루트:** `C:\Antigravity\261113`
-> **현재 상태:** 0~6단계 구현 완료. 6단계(통합 점검, `run.bat`, 사용자 매뉴얼, README)는 2026-12-18에 문서와 코드를 점검해 갱신함. 테스트는 이번 세션에서 재실행하지 않음. 사용자 승인 대기.
-> **2026-12-18 작업 중단 시점:** 대표 사운드 레시피 채우기 방식을 논의하고 자료 수집 범위를 조사하는 단계. 이 단계의 코드 변경은 없음. 원칙 변경은 아직 승인만 된 상태이며 본 문서 1번 원칙 6은 원문 그대로임 (아래 6-1 참고).
+> **공개 저장소:** https://github.com/peacelee2k/soundcraft (main)
+> **현재 상태:** 0~7단계 구현 완료. 장비 등록 화면, 사용자 API 키 입력(검색·장비·스튜디오), 예시 결과 화면(`sample.html`) 추가. 이름을 SoundLab으로 변경. 자동 테스트 235개 통과.
+> **최근 커밋:** `4091d22` (사용자 키 입력, 예시 화면, SoundLab 이름 변경). 이전 `0c0cebe`(장비 등록 화면, README).
 > **재작업 요청 프롬프트:** `"PROJECT_HANDOFF.md 읽고 이어서 진행해줘"`
+
+---
+
+## 0. 2026-12-18 최신 변경 요약 (이 절을 먼저 확인)
+
+- **이름:** SoundCraft → **SoundLab**. 화면, 제목, CLI, User-Agent, README에 반영. 내부 식별자(`soundcraft.db`, `SOUNDCRAFT_DB_PATH`, `SOUNDCRAFT_PORT`, 저장소 이름)는 기존 데이터와 연결을 위해 그대로 둠.
+- **장비 등록 화면** (`app/static_v2/gears.html`, `assets/gears.js`): 조사 → 초안 확인 → 체크 후 저장 → 목록 → 삭제.
+- **사용자 API 키 입력:** 음악 검색, 내 장비, 사운드 스튜디오(AI 추천)에서 제공자와 키를 입력해 요청할 수 있음. 키는 요청 본문에만 쓰이고 저장되지 않으며, 요청 후 입력칸을 비움.
+  - `POST /api/v2/recipe/generate`: 사용자 키가 있으면 비로그인 허용. 키 없으면 로그인 필요, 서버 기본 제공자만 사용.
+  - `POST /api/gears/research`: 사용자 키가 있으면 4개 제공자 모두 허용. 서버 키는 피클만 대상.
+- **예시 화면** `sample.html` + `assets/sample.js` + `assets/sample_analysis.json`: API 호출 없이 고정 예시만 표시. 직접 작성한 예시이며 실제 AI 응답이 아니라고 화면에 표시.
+- **테스트:** 전체 235개 통과. 신규 `tests/test_sample_and_keys.py`, `tests/test_recipe_api.py`의 사용자 키 테스트, `tests/test_gear_research.py`의 정책 변경 반영. 실제 AI 호출은 모두 모킹.
+- **브라우저 검증:** 키 페이로드 전달, 요청 후 입력칸 비움, 예시 화면의 AI 경로 미호출, 메뉴 링크를 Playwright로 12개 항목 확인.
+- **미결정·남은 일:** 6번 참고. 제출 README는 과제 양식(`C:\Users\82108\Downloads\README.md`) 순서로 작성됨. PMS 제출은 사용자가 직접 진행.
 
 ---
 
 ## 1. 프로젝트 핵심 정보 및 작업 원칙
 
-- **프로젝트명:** SoundCraft
+- **프로젝트명:** SoundLab (구 SoundCraft)
 - **목표:** 음악의 특징을 5대 차원(화성, 리듬, 악기, 사운드 질감, 프로덕션)으로 분석하고, 사용자가 실제 보유한 장비(Ableton Live 12 Lite, Kurzweil PC3, Native Instruments Guitar Rig 7 Player 무료 버전)로 같은 사운드를 직접 만들 수 있도록 돕는 로컬 웹앱.
 - **작업 원칙**
   1. 한 번에 한 단계씩 진행하고, 단계별 검증 후 사용자 승인을 받아 다음 단계로 진행.
@@ -75,7 +90,8 @@
 
 ## 3. 검증 상태
 
-- **전체 테스트 (2026-12-17 기준):** 116개 통과 (워크로그 기록. 2026-12-18 세션에서는 재실행하지 않음)
+- **전체 테스트 (2026-12-18, 최신):** 235개 통과. 명령: `python -m unittest discover -s tests -p "test_*.py"`
+- **이전 기록 (2026-12-17):** 116개 통과 (워크로그 기록)
   `python -m unittest tests.test_v2 tests.test_v2_parity tests.test_recipe_api tests.test_ai_recipe_ui tests.test_recipe_validator tests.test_recipe_generator tests.test_analyzer tests.test_gear_mapper tests.test_library tests.test_error_handling tests.test_ui tests.test_integration tests.test_library_ui`
 - **테스트 파일**
   - `tests/test_v2.py`, `tests/test_v2_parity.py`: v2 라우팅, 편집, 피드백, 저장, 삭제, 엑셀, 사운드 레시피
@@ -100,7 +116,9 @@
 5. **실제 장비 값 검증:** 노브 값 중 estimated 표시 항목은 장비 매뉴얼로 확인되지 않은 추정치.
 6. **Windows 한글 출력:** PowerShell에서 한글 출력이 깨지므로 `PYTHONUTF8=1`, `PYTHONIOENCODING=utf-8` 설정 권장.
 7. **Gemini 모델 운영:** 모델명이 자주 바뀌고 503 과부하가 잦음. 404 발생 시 `ListModels`로 현재 모델 확인.
-8. **Git 상태:** 마지막 커밋 `84fd46c`. 이후 변경 사항(수정, 삭제, 신규 파일 다수)은 커밋되지 않음. 커밋은 사용자 요청 시에만 진행.
+8. **Git 상태:** 최근 커밋 `4091d22`(main, origin에 push 완료). 커밋은 사용자 요청 시에만 진행.
+10. **장비 조사 실호출 확인 필요:** 자동 테스트는 모두 모킹. 실제 키로 장비 조사 1회 확인 절차 필요(사용자 결정 5번).
+11. **라이브러리 API 인증 없음:** `/api/library/*`는 로그인 검사 없음. 공개 접속 주소를 열기 전에 반드시 보강해야 함.
 9. **기존 설계 문서의 경로:** `docs/*.md`와 과거 워크로그의 `app/static/` 언급은 과거 기록. 현재 구조는 이 문서와 `README.md` 기준.
 
 ---
@@ -132,7 +150,9 @@
 | | `app/v2/api.py` | `/api/v2` (인증, 분석 저장, 사운드 레시피, AI 추천, 사이트 편집) |
 | | `app/v2/ranges.py` | 장비별 노브 범위 |
 | | `app/v2/cli.py` | 관리자 지정 CLI |
-| v2 프론트 | `app/static_v2/` | index, auth, search, studio, library 및 `assets/` |
+| v2 프론트 | `app/static_v2/` | index, auth, search, studio, library, gears, sample 및 `assets/` |
+| 장비 등록 | `app/static_v2/gears.html`, `assets/gears.js`, `app/api/gears.py` | 조사, 초안 확인, 저장, 목록, 삭제 |
+| 예시 | `app/static_v2/sample.html`, `assets/sample.js`, `assets/sample_analysis.json` | 키 없이 보는 고정 예시 (AI 호출 없음) |
 | 테스트 | `tests/*.py` | 3번 항목 참고 |
 | 일지 | `worklogs/2026-12-17/` | 1~5단계, v2, AI 추천 일지와 결과 |
 | | `worklogs/2026-12-18/worklog_phase6.md` | 6단계 점검 일지 |
